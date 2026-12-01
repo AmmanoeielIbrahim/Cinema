@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="Cinema.API/Cinema.API.csproj" />
+  <Project Path="Cinema.Core/Cinema.Core.csproj" Id="d8f44804-71c1-4569-be27-0489d760e62d" />
+  <Project Path="Cinema.Persistence/Cinema.Persistence.csproj" />
+  <Project Path="Cinema.Presentation/Cinema.Presentation.csproj" />
+  <Project Path="Cinema.Services/Cinema.Services.csproj" />
+  <Project Path="Cinema.ServicesAbstraction/Cinema.ServicesAbstraction.csproj" />
+  <Project Path="Cinema.Shared/Cinema.Shared.csproj" />
+</Solution>
