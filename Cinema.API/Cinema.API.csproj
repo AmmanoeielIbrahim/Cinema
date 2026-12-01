@@ -8,6 +8,13 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageReference Include="Scalar.AspNetCore" Version="3.4.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Cinema.Persistence\Cinema.Persistence.csproj" />
+    <ProjectReference Include="..\Cinema.Presentation\Cinema.Presentation.csproj" />
+    <ProjectReference Include="..\Cinema.Services\Cinema.Services.csproj" />
   </ItemGroup>
 
 </Project>

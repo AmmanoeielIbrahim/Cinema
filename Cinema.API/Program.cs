@@ -1,3 +1,5 @@
+using Scalar.AspNetCore;
+
 namespace Cinema.API
 {
     public class Program
@@ -12,13 +14,18 @@ namespace Cinema.API
 
             var app = builder.Build();
 
-            // Configure the HTTP request pipeline.
+            #region Pipelines
+
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
+                app.MapScalarApiReference();
             }
 
             app.UseHttpsRedirection();
+            app.UseStaticFiles();
+
+            #endregion Pipelines
 
             app.Run();
         }

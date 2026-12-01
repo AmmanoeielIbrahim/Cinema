@@ -6,4 +6,9 @@
 		<Nullable>enable</Nullable>
 	</PropertyGroup>
 
+	<ItemGroup>
+	  <ProjectReference Include="..\Cinema.Core\Cinema.Core.csproj" />
+	  <ProjectReference Include="..\Cinema.ServicesAbstraction\Cinema.ServicesAbstraction.csproj" />
+	</ItemGroup>
+
 </Project>
