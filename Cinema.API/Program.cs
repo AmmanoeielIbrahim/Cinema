@@ -1,3 +1,5 @@
+using Cinema.Persistence.Data;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 namespace Cinema.API
@@ -8,9 +10,13 @@ namespace Cinema.API
         {
             var builder = WebApplication.CreateBuilder(args);
 
-            // Add services to the container.
-            // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+            #region Services
+
             builder.Services.AddOpenApi();
+            builder.Services.AddDbContext<ApplicationDbContext>(e =>
+            e.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+            #endregion Services
 
             var app = builder.Build();
 
