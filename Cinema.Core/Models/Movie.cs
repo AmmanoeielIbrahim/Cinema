@@ -9,6 +9,7 @@
         public double AvgRating { get; set; }
         public string? PosterUrl { get; set; }
         public string? PromoUrl { get; set; }
+        public bool IsActive { get; set; } = true;
 
         #region Relations
 
