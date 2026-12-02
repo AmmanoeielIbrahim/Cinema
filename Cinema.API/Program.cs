@@ -1,5 +1,7 @@
 using Cinema.Core.Models;
+using Cinema.Core.Repos;
 using Cinema.Persistence.Data;
+using Cinema.Persistence.Implementation;
 using Cinema.Shared.Setting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -48,6 +50,7 @@ namespace Cinema.API
                     ClockSkew = TimeSpan.Zero
                 };
             });
+            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 
             #endregion Services
 
