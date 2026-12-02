@@ -1,6 +1,4 @@
-﻿using Cinema.Shared.Enums;
-
-namespace Cinema.Core.Models
+﻿namespace Cinema.Core.Models
 {
     public class Movie
     {
@@ -11,5 +9,12 @@ namespace Cinema.Core.Models
         public double AvgRating { get; set; }
         public string? PosterUrl { get; set; }
         public string? PromoUrl { get; set; }
+
+        #region Relations
+
+        public ICollection<Review> Reviews { get; set; } = [];
+        public ICollection<Showtime> Showtimes { get; set; } = [];
+
+        #endregion Relations
     }
 }

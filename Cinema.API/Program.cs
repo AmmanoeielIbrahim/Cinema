@@ -1,3 +1,5 @@
+using Cinema.Persistence.Data;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 namespace Cinema.API
@@ -11,6 +13,8 @@ namespace Cinema.API
             #region Services
 
             builder.Services.AddOpenApi();
+            builder.Services.AddDbContext<ApplicationDbContext>(e =>
+            e.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
             #endregion Services
 

@@ -1,0 +1,1 @@
+﻿global using Cinema.Shared.Enums;

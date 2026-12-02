@@ -10,5 +10,12 @@ namespace Cinema.Core.Models
         public string? PhotoUrl { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateOnly BirthDate { get; set; }
+
+        #region Relations
+
+        public ICollection<Booking> Bookings { get; set; } = [];
+        public ICollection<Review> Reviews { get; set; } = [];
+
+        #endregion Relations
     }
 }

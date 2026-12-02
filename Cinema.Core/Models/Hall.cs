@@ -1,6 +1,4 @@
-﻿using Cinema.Shared.Enums;
-
-namespace Cinema.Core.Models
+﻿namespace Cinema.Core.Models
 {
     public class Hall
     {
@@ -8,5 +6,12 @@ namespace Cinema.Core.Models
         public string Name { get; set; } = string.Empty;
         public int Capacity { get; set; }
         public HallType Type { get; set; }
+
+        #region Relations
+
+        public ICollection<Seat> Seats { get; set; } = [];
+        public ICollection<Showtime> Showtimes { get; set; } = [];
+
+        #endregion Relations
     }
 }
