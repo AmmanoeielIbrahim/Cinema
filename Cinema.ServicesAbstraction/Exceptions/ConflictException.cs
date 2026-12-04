@@ -1,4 +1,4 @@
-﻿namespace Cinema.Core.Exceptions
+﻿namespace Cinema.ServicesAbstraction.Exceptions
 {
     public class ConflictException(string message) : Exception(message);
 }

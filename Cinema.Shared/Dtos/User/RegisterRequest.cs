@@ -9,6 +9,5 @@
         public string Password { get; init; } = string.Empty;
         public string PasswordConfirm { get; init; } = string.Empty;
         public DateOnly BirthDate { get; init; }
-        public string PhotoUrl { get; init; } = string.Empty;
     }
 }
