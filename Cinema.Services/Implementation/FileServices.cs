@@ -7,7 +7,7 @@ namespace Cinema.Services.Implementation
     {
         private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
-            ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".svg"
+            ".jpg", ".jpeg", ".png", ".webp"
         };
 
         public async Task<string> UploadImageAsync(IFormFile file, string folderName, long maxSizeBytes = 5242880)

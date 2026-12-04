@@ -7,6 +7,8 @@ using Cinema.Services.Implementation;
 using Cinema.Services.Mappers;
 using Cinema.ServicesAbstraction.Abstractions;
 using Cinema.Shared.Setting;
+using Cinema.Shared.Validators.User;
+using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +20,7 @@ namespace Cinema.API
 {
     public class Program
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
 
@@ -36,6 +38,7 @@ namespace Cinema.API
                 options.User.RequireUniqueEmail = true;
             }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
             builder.Services.Configure<JWT>(builder.Configuration.GetSection("JWT"));
+            builder.Services.Configure<Admin>(builder.Configuration.GetSection("Admin"));
             builder.Services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -60,10 +63,21 @@ namespace Cinema.API
             builder.Services.AddScoped<IFileServices, FileServices>();
             builder.Services.AddScoped<IUserServices, UserServices>();
             builder.Services.AddScoped<UserMappers>();
+            builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
             #endregion Services
 
             var app = builder.Build();
+
+            #region Create Scope
+
+            using (var scope = app.Services.CreateScope())
+            {
+                var objectOfDataSeeding = scope.ServiceProvider.GetRequiredService<DataSeeding>();
+                await objectOfDataSeeding.Seeding();
+            }
+
+            #endregion Create Scope
 
             #region Pipelines
 
@@ -75,6 +89,9 @@ namespace Cinema.API
 
             app.UseHttpsRedirection();
             app.UseStaticFiles();
+            app.UseAuthentication();
+            app.UseAuthorization();
+            app.MapControllers();
 
             #endregion Pipelines
 

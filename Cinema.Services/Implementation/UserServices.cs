@@ -35,6 +35,7 @@ namespace Cinema.Services.Implementation
         public async Task<ApiResponse<bool>> Register(RegisterRequest request)
         {
             User user = _mappers.ToEntity(request);
+            user.UserName = $"{request.FirstName}{Guid.NewGuid:N}";
             var result = await _userManager.CreateAsync(user, request.Password);
             if (!result.Succeeded)
             {
