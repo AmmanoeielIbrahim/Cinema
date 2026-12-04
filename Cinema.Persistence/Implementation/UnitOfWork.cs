@@ -1,7 +1,4 @@
-﻿using Cinema.Core.Repos;
-using Cinema.Persistence.Data;
-
-namespace Cinema.Persistence.Implementation
+﻿namespace Cinema.Persistence.Implementation
 {
     public class UnitOfWork(ApplicationDbContext _dbContext) : IUnitOfWork
     {

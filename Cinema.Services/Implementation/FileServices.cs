@@ -1,6 +1,4 @@
-﻿using Cinema.Core.Exceptions;
-using Cinema.ServicesAbstraction.Abstractions;
-using Microsoft.AspNetCore.Hosting;
+﻿using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 
 namespace Cinema.Services.Implementation

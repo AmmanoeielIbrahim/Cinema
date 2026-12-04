@@ -1,5 +1,4 @@
-﻿using Cinema.Shared.Dtos.Result;
-using Cinema.Shared.Dtos.User;
+﻿using Cinema.Shared.Dtos.User;
 using Microsoft.AspNetCore.Http;
 
 namespace Cinema.ServicesAbstraction.Abstractions

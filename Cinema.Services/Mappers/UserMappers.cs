@@ -1,5 +1,4 @@
-﻿using Cinema.Core.Models;
-using Cinema.Shared.Dtos.User;
+﻿using Cinema.Shared.Dtos.User;
 using Riok.Mapperly.Abstractions;
 
 namespace Cinema.Services.Mappers

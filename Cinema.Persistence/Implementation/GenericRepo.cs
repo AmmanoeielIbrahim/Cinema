@@ -1,6 +1,4 @@
 ﻿using Cinema.Core.Abstractions.Specifications;
-using Cinema.Core.Repos;
-using Cinema.Persistence.Data;
 
 namespace Cinema.Persistence.Implementation
 {

@@ -1,6 +1,4 @@
-﻿using Cinema.Core.Abstractions;
-using Cinema.Persistence.Data;
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 
 namespace Cinema.Persistence.Implementation

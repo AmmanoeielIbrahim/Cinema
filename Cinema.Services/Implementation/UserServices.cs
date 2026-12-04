@@ -1,10 +1,4 @@
-﻿using Cinema.Core.Abstractions;
-using Cinema.Core.Exceptions;
-using Cinema.Core.Models;
-using Cinema.Services.Mappers;
-using Cinema.ServicesAbstraction.Abstractions;
-using Cinema.Shared.Dtos.Result;
-using Cinema.Shared.Dtos.User;
+﻿using Cinema.Shared.Dtos.User;
 using Cinema.Shared.Setting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
