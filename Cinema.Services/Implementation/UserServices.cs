@@ -1,7 +1,6 @@
 ﻿using Cinema.Core.Abstractions;
 using Cinema.Core.Exceptions;
 using Cinema.Core.Models;
-using Cinema.Core.Repos;
 using Cinema.Services.Mappers;
 using Cinema.ServicesAbstraction.Abstractions;
 using Cinema.Shared.Dtos.Result;
@@ -18,8 +17,8 @@ using System.Text;
 
 namespace Cinema.Services.Implementation
 {
-    public class UserServices(IUnitOfWork _unitOfWork, UserManager<User> _userManager,
-        IOptions<JWT> jwt, UserMappers _mappers, IRefreshTokenRepo _refreshTokenRepo) : IUserServices
+    public class UserServices(UserManager<User> _userManager, IOptions<JWT> jwt,
+        UserMappers _mappers, IRefreshTokenRepo _refreshTokenRepo, IFileServices _fileServices) : IUserServices
     {
         public async Task<ApiResponse<LoginResponse>> Login(LoginRequest request)
         {
@@ -116,24 +115,66 @@ namespace Cinema.Services.Implementation
             throw new NotImplementedException();
         }
 
-        public Task<ApiResponse<string>> UploadProfileImage(Guid userId, IFormFile file)
+        public async Task<ApiResponse<string>> UploadProfileImage(Guid userId, IFormFile file)
         {
-            throw new NotImplementedException();
+            var user = await _userManager.FindByIdAsync(userId.ToString())
+                ?? throw new NotFoundException("User not found.");
+            var relativePath = await _fileServices.UploadImageAsync(file, "profiles");
+            if (!string.IsNullOrWhiteSpace(user.PhotoUrl))
+                _fileServices.DeleteFile(user.PhotoUrl);
+
+            user.PhotoUrl = relativePath;
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                _fileServices.DeleteFile(relativePath);
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new BadRequestException($"Failed to update profile image: {errors}");
+            }
+            return ApiResponse<string>.Success(relativePath, "Profile image updated successfully.");
         }
 
-        public Task<ApiResponse<bool>> DeleteProfileImage(Guid userId)
+        public async Task<ApiResponse<bool>> DeleteProfileImage(Guid userId)
         {
-            throw new NotImplementedException();
+            var user = await _userManager.FindByIdAsync(userId.ToString())
+                ?? throw new NotFoundException("User not found.");
+
+            if (!string.IsNullOrWhiteSpace(user.PhotoUrl))
+            {
+                _fileServices.DeleteFile(user.PhotoUrl);
+                user.PhotoUrl = null;
+                await _userManager.UpdateAsync(user);
+            }
+
+            return ApiResponse<bool>.Success(true, "Profile image removed successfully.");
         }
 
-        public Task<ApiResponse<ProfileResponse>> GetProfile(Guid userId)
+        public async Task<ApiResponse<ProfileResponse>> GetProfile(Guid userId)
         {
-            throw new NotImplementedException();
+            var user = await _userManager.FindByIdAsync(userId.ToString()) ??
+                throw new NotFoundException("Not Found this account user.");
+            var profile = _mappers.ToDto(user);
+            return ApiResponse<ProfileResponse>.Success(profile);
         }
 
-        public Task<ApiResponse<ProfileResponse>> UpdateProfile(Guid userId, UpdateProfileRequest request)
+        public async Task<ApiResponse<ProfileResponse>> UpdateProfile(Guid userId, UpdateProfileRequest request)
         {
-            throw new NotImplementedException();
+            var user = await _userManager.FindByIdAsync(userId.ToString()) ??
+                throw new NotFoundException("Not Found this account user.");
+
+            user.FirstName = request.FirstName;
+            user.LastName = request.LastName;
+            user.BirthDate = request.BirthDate;
+
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new BadRequestException($"Failed to update profile : {errors}");
+            }
+
+            var profile = _mappers.ToDto(user);
+            return ApiResponse<ProfileResponse>.Success(profile);
         }
     }
 }

@@ -1,7 +1,11 @@
+using Cinema.Core.Abstractions;
 using Cinema.Core.Models;
 using Cinema.Core.Repos;
 using Cinema.Persistence.Data;
 using Cinema.Persistence.Implementation;
+using Cinema.Services.Implementation;
+using Cinema.Services.Mappers;
+using Cinema.ServicesAbstraction.Abstractions;
 using Cinema.Shared.Setting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -51,6 +55,11 @@ namespace Cinema.API
                 };
             });
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+            builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
+            builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
+            builder.Services.AddScoped<IFileServices, FileServices>();
+            builder.Services.AddScoped<IUserServices, UserServices>();
+            builder.Services.AddScoped<UserMappers>();
 
             #endregion Services
 

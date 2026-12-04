@@ -8,5 +8,7 @@ namespace Cinema.Services.Mappers
     public partial class UserMappers
     {
         public partial User ToEntity(RegisterRequest request);
+
+        public partial ProfileResponse ToDto(User user);
     }
 }
