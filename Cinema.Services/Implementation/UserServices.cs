@@ -1,0 +1,121 @@
+﻿using Cinema.Core.Exceptions;
+using Cinema.Core.Models;
+using Cinema.Core.Repos;
+using Cinema.Services.Mappers;
+using Cinema.ServicesAbstraction.Abstractions;
+using Cinema.Shared.Dtos.Result;
+using Cinema.Shared.Dtos.User;
+using Cinema.Shared.Setting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+
+namespace Cinema.Services.Implementation
+{
+    public class UserServices(IUnitOfWork _unitOfWork, UserManager<User> _userManager,
+        IOptions<JWT> jwt, UserMappers _mappers) : IUserServices
+    {
+        public async Task<ApiResponse<LoginResponse>> Login(LoginRequest request)
+        {
+            var user = await _userManager.FindByEmailAsync(request.Email) ??
+                throw new BadRequestException("Email or Password is incorrect.");
+
+            var flag = await _userManager.CheckPasswordAsync(user, request.Password);
+            if (!flag) throw new BadRequestException("Email or Password is incorrect.");
+
+            // After Add Send OTP.
+            //if (!user.EmailConfirmed) throw new BadRequestException("Your Account not Verfied yet.");
+
+            var Token = await CreateTokenAsync(user);
+            string RefreshToken = "RefreshToken";
+            return ApiResponse<LoginResponse>.Success(new LoginResponse(Token, RefreshToken), "");
+        }
+
+        public async Task<ApiResponse<bool>> Register(RegisterRequest request)
+        {
+            User user = _mappers.ToEntity(request);
+            var result = await _userManager.CreateAsync(user, request.Password);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new BadRequestException($"Failed to register {user.FirstName} : {errors}");
+            }
+            await _userManager.AddToRoleAsync(user, "User");
+            // After Add Send OTP.
+            //_otpService.SendOtp(user.Id, user.Email!);
+            return ApiResponse<bool>.Success(true, "Sent your otp.");
+        }
+
+        private async Task<string> CreateTokenAsync(User user)
+        {
+            var JwtOptions = jwt.Value;
+            var Claims = new List<Claim>
+            {
+                new Claim(ClaimTypes.NameIdentifier,user.Id.ToString()),
+                new Claim(ClaimTypes.Name,user.UserName??""),
+                new Claim(ClaimTypes.Email,user.Email??""),
+                new Claim(JwtRegisteredClaimNames.Jti,Guid.NewGuid().ToString()),
+            };
+
+            var roles = await _userManager.GetRolesAsync(user);
+            Claims.AddRange(roles.Select(e => new Claim(ClaimTypes.Role, e)));
+
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtOptions.SecretKey));
+            var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+            var token = new JwtSecurityToken(
+               issuer: JwtOptions.Issuer,
+               audience: JwtOptions.Audience,
+               claims: Claims,
+               notBefore: DateTime.UtcNow,
+               expires: DateTime.UtcNow.AddMinutes(JwtOptions.ExpirationInMinutes),
+               signingCredentials: credentials
+               );
+            return new JwtSecurityTokenHandler().WriteToken(token);
+        }
+
+        public Task<ApiResponse<bool>> DeleteProfileImage(Guid userId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<bool>> ForgetPassword(ForgetPasswordRequest request)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<ProfileResponse>> GetProfile(Guid userId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<LoginResponse>> LoginWithRefreshToken(RefreshTokenRequest request)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<bool>> ResetPassword(ResetPasswordRequest request)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<ProfileResponse>> UpdateProfile(Guid userId, UpdateProfileRequest request)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<string>> UploadProfileImage(Guid userId, IFormFile file)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<bool>> VerfiedAccount(VerfiedAccountRequest request)
+        {
+            throw new NotImplementedException();
+        }
+    }
+}
