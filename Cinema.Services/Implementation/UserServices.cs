@@ -1,4 +1,5 @@
-﻿using Cinema.Core.Exceptions;
+﻿using Cinema.Core.Abstractions;
+using Cinema.Core.Exceptions;
 using Cinema.Core.Models;
 using Cinema.Core.Repos;
 using Cinema.Services.Mappers;
@@ -12,12 +13,13 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 
 namespace Cinema.Services.Implementation
 {
     public class UserServices(IUnitOfWork _unitOfWork, UserManager<User> _userManager,
-        IOptions<JWT> jwt, UserMappers _mappers) : IUserServices
+        IOptions<JWT> jwt, UserMappers _mappers, IRefreshTokenRepo _refreshTokenRepo) : IUserServices
     {
         public async Task<ApiResponse<LoginResponse>> Login(LoginRequest request)
         {
@@ -31,7 +33,9 @@ namespace Cinema.Services.Implementation
             //if (!user.EmailConfirmed) throw new BadRequestException("Your Account not Verfied yet.");
 
             var Token = await CreateTokenAsync(user);
-            string RefreshToken = "RefreshToken";
+            string RefreshToken = await CreateRefreshToken();
+            await _refreshTokenRepo.AddRefreshToken(RefreshToken, user.Id);
+
             return ApiResponse<LoginResponse>.Success(new LoginResponse(Token, RefreshToken), "");
         }
 
@@ -78,22 +82,26 @@ namespace Cinema.Services.Implementation
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        public Task<ApiResponse<bool>> DeleteProfileImage(Guid userId)
+        private async Task<string> CreateRefreshToken()
+            => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+        public async Task<ApiResponse<LoginResponse>> LoginWithRefreshToken(RefreshTokenRequest request)
         {
-            throw new NotImplementedException();
+            var storedRefreshToken = await _refreshTokenRepo.GetByTokenAsync(request.RefreshToken);
+            if (storedRefreshToken is null || storedRefreshToken.ExpiresOnUtc < DateTime.UtcNow)
+                throw new ForbiddenException("This Refresh Token is invalid.");
+
+            var user = await _userManager.FindByIdAsync(storedRefreshToken.UserId.ToString()) ??
+                throw new NotFoundException("Not Found This Account user.");
+
+            var Token = await CreateTokenAsync(user);
+            string RefreshToken = await CreateRefreshToken();
+            await _refreshTokenRepo.AddRefreshToken(RefreshToken, user.Id);
+
+            return ApiResponse<LoginResponse>.Success(new LoginResponse(Token, RefreshToken), "");
         }
 
         public Task<ApiResponse<bool>> ForgetPassword(ForgetPasswordRequest request)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<ApiResponse<ProfileResponse>> GetProfile(Guid userId)
-        {
-            throw new NotImplementedException();
-        }
-
-        public Task<ApiResponse<LoginResponse>> LoginWithRefreshToken(RefreshTokenRequest request)
         {
             throw new NotImplementedException();
         }
@@ -103,7 +111,7 @@ namespace Cinema.Services.Implementation
             throw new NotImplementedException();
         }
 
-        public Task<ApiResponse<ProfileResponse>> UpdateProfile(Guid userId, UpdateProfileRequest request)
+        public Task<ApiResponse<bool>> VerfiedAccount(VerfiedAccountRequest request)
         {
             throw new NotImplementedException();
         }
@@ -113,7 +121,17 @@ namespace Cinema.Services.Implementation
             throw new NotImplementedException();
         }
 
-        public Task<ApiResponse<bool>> VerfiedAccount(VerfiedAccountRequest request)
+        public Task<ApiResponse<bool>> DeleteProfileImage(Guid userId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<ProfileResponse>> GetProfile(Guid userId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<ApiResponse<ProfileResponse>> UpdateProfile(Guid userId, UpdateProfileRequest request)
         {
             throw new NotImplementedException();
         }
