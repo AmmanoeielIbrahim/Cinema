@@ -26,6 +26,7 @@ namespace Cinema.API
 
             #region Services
 
+            builder.Services.AddControllers();
             builder.Services.AddOpenApi();
             builder.Services.AddDbContext<ApplicationDbContext>(e =>
             e.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -57,11 +58,12 @@ namespace Cinema.API
                     ClockSkew = TimeSpan.Zero
                 };
             });
+            builder.Services.AddAuthorization();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-            builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
             builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
             builder.Services.AddScoped<IFileServices, FileServices>();
             builder.Services.AddScoped<IUserServices, UserServices>();
+            builder.Services.AddScoped<DataSeeding>();
             builder.Services.AddScoped<UserMappers>();
             builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
@@ -89,6 +91,7 @@ namespace Cinema.API
 
             app.UseHttpsRedirection();
             app.UseStaticFiles();
+            app.UseMiddleware<GlobalExceptionMiddleware>();
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapControllers();
