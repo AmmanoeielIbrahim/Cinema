@@ -63,8 +63,10 @@ namespace Cinema.API
             builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
             builder.Services.AddScoped<IFileServices, FileServices>();
             builder.Services.AddScoped<IUserServices, UserServices>();
+            builder.Services.AddScoped<IMovieServices, MovieServices>();
             builder.Services.AddScoped<DataSeeding>();
             builder.Services.AddScoped<UserMappers>();
+            builder.Services.AddScoped<MovieMappers>();
             builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
             #endregion Services

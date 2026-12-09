@@ -51,7 +51,7 @@ namespace Cinema.Core.Abstractions.Specifications
         public bool IsPagenation { get; private set; }
         private readonly int MaxPageSize = 10;
 
-        public void ApplyPagenation(int? pageNumber, int? pageSize)
+        public void ApplyPagenation(int? pageNumber, int? pageSize = 10)
         {
             if (!pageNumber.HasValue || pageNumber <= 0) pageNumber = 1;
             if (!pageSize.HasValue || pageSize <= 0 || pageSize > MaxPageSize) pageSize = MaxPageSize;
