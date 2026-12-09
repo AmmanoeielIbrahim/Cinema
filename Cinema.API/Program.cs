@@ -65,10 +65,12 @@ namespace Cinema.API
             builder.Services.AddScoped<IUserServices, UserServices>();
             builder.Services.AddScoped<IMovieServices, MovieServices>();
             builder.Services.AddScoped<IHallServices, HallServices>();
+            builder.Services.AddScoped<ISeatServices, SeatServices>();
             builder.Services.AddScoped<DataSeeding>();
             builder.Services.AddScoped<UserMappers>();
             builder.Services.AddScoped<MovieMappers>();
             builder.Services.AddScoped<HallMappers>();
+            builder.Services.AddScoped<SeatMappers>();
             builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
             #endregion Services
