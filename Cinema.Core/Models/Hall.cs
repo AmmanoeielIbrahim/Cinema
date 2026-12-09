@@ -6,6 +6,7 @@
         public string Name { get; set; } = string.Empty;
         public int Capacity { get; set; }
         public HallType Type { get; set; }
+        public bool isActive { get; set; } = true;
 
         #region Relations
 
