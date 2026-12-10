@@ -16,7 +16,7 @@ namespace Cinema.Services.Implementation
         {
             Hall hall = _mappers.ToEntity(request);
             await _unitOfWork.GetGenericRepo<Hall>().AddAsync(hall);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             var dto = _mappers.ToDto(hall);
             return ApiResponse<HallResponse>.Success(dto);
@@ -27,7 +27,7 @@ namespace Cinema.Services.Implementation
             Hall hall = await FindHall(hallId);
             hall.isActive = false;
             _unitOfWork.GetGenericRepo<Hall>().Update(hall);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<bool>.Success(true);
         }
 
@@ -59,7 +59,7 @@ namespace Cinema.Services.Implementation
             hall.Type = request.Type;
 
             _unitOfWork.GetGenericRepo<Hall>().Update(hall);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             var dto = _mappers.ToDto(hall);
             return ApiResponse<HallResponse>.Success(dto);

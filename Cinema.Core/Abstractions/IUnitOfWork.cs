@@ -2,7 +2,7 @@
 {
     public interface IUnitOfWork
     {
-        Task<int> SaveChanagesAsync();
+        Task<int> SaveChangesAsync();
 
         IGenericRepo<TEntity> GetGenericRepo<TEntity>() where TEntity : class;
     }

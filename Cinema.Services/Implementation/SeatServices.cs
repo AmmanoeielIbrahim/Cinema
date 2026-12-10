@@ -30,7 +30,7 @@ namespace Cinema.Services.Implementation
                     existingSeatsCount++;
             }
 
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             if (existingSeatsCount > 0)
                 return ApiResponse<bool>.Success(true, $"Some seats already exist. {existingSeatsCount} seats were not created.");
@@ -41,7 +41,7 @@ namespace Cinema.Services.Implementation
         {
             var seat = await FindSeat(seatId);
             _unitOfWork.GetGenericRepo<Seat>().Delete(seat);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<bool>.Success(true);
         }
 
@@ -81,7 +81,7 @@ namespace Cinema.Services.Implementation
             seat.Type = request.Type;
 
             _unitOfWork.GetGenericRepo<Seat>().Update(seat);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             var seatDto = _mappers.ToDto(seat);
             return ApiResponse<SeatResponse>.Success(seatDto);

@@ -13,6 +13,6 @@
             return (IGenericRepo<TEntity>)_repos[key];
         }
 
-        public async Task<int> SaveChanagesAsync() => await _dbContext.SaveChangesAsync();
+        public async Task<int> SaveChangesAsync() => await _dbContext.SaveChangesAsync();
     }
 }

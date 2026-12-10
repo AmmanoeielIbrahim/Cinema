@@ -18,7 +18,7 @@ namespace Cinema.Services.Implementation
         {
             Movie model = _mappers.ToEntity(request);
             await _unitOfWork.GetGenericRepo<Movie>().AddAsync(model);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
             MovieResponse response = _mappers.ToDto(model);
             return ApiResponse<MovieResponse>.Success(response);
         }
@@ -29,7 +29,7 @@ namespace Cinema.Services.Implementation
 
             movie.IsActive = false;
             _unitOfWork.GetGenericRepo<Movie>().Update(movie);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return ApiResponse<bool>.Success(true);
         }
 
@@ -43,7 +43,7 @@ namespace Cinema.Services.Implementation
             movie.PosterUrl = null;
 
             _unitOfWork.GetGenericRepo<Movie>().Update(movie);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             return ApiResponse<bool>.Success(true, "Poster removed successfully.");
         }
@@ -58,7 +58,7 @@ namespace Cinema.Services.Implementation
             movie.PromoUrl = null;
 
             _unitOfWork.GetGenericRepo<Movie>().Update(movie);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             return ApiResponse<bool>.Success(true, "Promo removed successfully.");
         }
@@ -79,7 +79,7 @@ namespace Cinema.Services.Implementation
             movie.Title = request.Title;
 
             _unitOfWork.GetGenericRepo<Movie>().Update(movie);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             var response = _mappers.ToDto(movie);
 
@@ -96,7 +96,7 @@ namespace Cinema.Services.Implementation
             movie.PosterUrl = relativePath;
 
             _unitOfWork.GetGenericRepo<Movie>().Update(movie);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             return ApiResponse<string>.Success(relativePath);
         }
@@ -111,7 +111,7 @@ namespace Cinema.Services.Implementation
             movie.PromoUrl = relativePath;
 
             _unitOfWork.GetGenericRepo<Movie>().Update(movie);
-            await _unitOfWork.SaveChanagesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             return ApiResponse<string>.Success(relativePath);
         }
