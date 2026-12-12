@@ -1,4 +1,5 @@
-﻿using Cinema.Shared.Dtos.Showtime;
+﻿using Cinema.Shared.Dtos.Seat;
+using Cinema.Shared.Dtos.Showtime;
 
 namespace Cinema.ServicesAbstraction.Abstractions
 {
@@ -13,5 +14,7 @@ namespace Cinema.ServicesAbstraction.Abstractions
         Task<ApiResponse<bool>> DeleteShowtimeAsync(Guid showtimeId);
 
         Task<ApiResponse<ShowtimeResponse>> UpdateShowtimeAsync(Guid showtimeId, UpdateShowtimeRequest request);
+
+        Task<ApiResponse<ICollection<MapSeatsResponse>>> GetMapSeatAsync(Guid showtimeId);
     }
 }

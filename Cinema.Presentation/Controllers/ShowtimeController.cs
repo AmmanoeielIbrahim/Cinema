@@ -1,4 +1,5 @@
-﻿using Cinema.Shared.Dtos.Showtime;
+﻿using Cinema.Shared.Dtos.Seat;
+using Cinema.Shared.Dtos.Showtime;
 
 namespace Cinema.Presentation.Controllers
 {
@@ -45,6 +46,14 @@ namespace Cinema.Presentation.Controllers
         {
             CheckValidator(_filterValidator, filter);
             var result = await _showtimeServices.GetShowtimesAsync(filter);
+            return Ok(result);
+        }
+
+        [Authorize]
+        [HttpGet("GetMapSeat/{showtimeId:guid}")]
+        public async Task<ActionResult<ICollection<MapSeatsResponse>>> GetMapSeat(Guid showtimeId)
+        {
+            var result = await _showtimeServices.GetMapSeatAsync(showtimeId);
             return Ok(result);
         }
     }

@@ -1,4 +1,5 @@
-﻿using Cinema.Shared.Dtos.Showtime;
+﻿using Cinema.Shared.Dtos.Seat;
+using Cinema.Shared.Dtos.Showtime;
 
 namespace Cinema.Services.Implementation
 {
@@ -37,6 +38,13 @@ namespace Cinema.Services.Implementation
             _unitOfWork.GetGenericRepo<Showtime>().Delete(showtime);
             await _unitOfWork.SaveChangesAsync();
             return ApiResponse<bool>.Success(true);
+        }
+
+        public async Task<ApiResponse<ICollection<MapSeatsResponse>>> GetMapSeatAsync(Guid showtimeId)
+        {
+            var result = await _showtimeRepo.GetSeatMap(showtimeId) ??
+                throw new NotFoundException($"Not Found Showtime with this ID");
+            return ApiResponse<ICollection<MapSeatsResponse>>.Success(result);
         }
 
         public async Task<ApiResponse<ShowtimeResponse>> GetShowtimeAsync(Guid showtimeId)

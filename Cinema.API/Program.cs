@@ -61,12 +61,14 @@ namespace Cinema.API
             builder.Services.AddAuthorization();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
+            builder.Services.AddScoped<IShowtimeRepo, ShowtimeRepo>();
             builder.Services.AddScoped<IFileServices, FileServices>();
             builder.Services.AddScoped<IUserServices, UserServices>();
             builder.Services.AddScoped<IMovieServices, MovieServices>();
             builder.Services.AddScoped<IHallServices, HallServices>();
             builder.Services.AddScoped<ISeatServices, SeatServices>();
             builder.Services.AddScoped<IShowtimeServices, ShowtimeServices>();
+            builder.Services.AddScoped<IBookingServices, BookingServices>();
             builder.Services.AddScoped<DataSeeding>();
             builder.Services.AddScoped<UserMappers>();
             builder.Services.AddScoped<MovieMappers>();
