@@ -4,6 +4,7 @@
     {
         public Guid Id { get; set; }
         public decimal Price { get; set; }
+        public DateTime? UsedIt { get; set; }
 
         #region Relations
 
