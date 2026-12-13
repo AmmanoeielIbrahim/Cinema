@@ -61,6 +61,7 @@ namespace Cinema.API
             builder.Services.AddAuthorization();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
+            builder.Services.AddScoped<IDashboardRepo, DashboardRepo>();
             builder.Services.AddScoped<IShowtimeRepo, ShowtimeRepo>();
             builder.Services.AddScoped<IFileServices, FileServices>();
             builder.Services.AddScoped<IUserServices, UserServices>();
