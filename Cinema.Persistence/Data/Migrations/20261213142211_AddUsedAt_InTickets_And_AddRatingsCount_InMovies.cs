@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Cinema.Persistence.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class AddUsedAt_InTickets : Migration
+    public partial class AddUsedAt_InTickets_And_AddRatingsCount_InMovies : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -16,6 +16,13 @@ namespace Cinema.Persistence.Data.Migrations
                 table: "Tickets",
                 type: "datetime2",
                 nullable: true);
+
+            migrationBuilder.AddColumn<int>(
+                name: "RatingsCount",
+                table: "Movies",
+                type: "int",
+                nullable: false,
+                defaultValue: 0);
         }
 
         /// <inheritdoc />
@@ -24,6 +31,10 @@ namespace Cinema.Persistence.Data.Migrations
             migrationBuilder.DropColumn(
                 name: "UsedAt",
                 table: "Tickets");
+
+            migrationBuilder.DropColumn(
+                name: "RatingsCount",
+                table: "Movies");
         }
     }
 }

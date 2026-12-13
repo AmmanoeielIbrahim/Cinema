@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Cinema.Persistence.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261213101059_AddUsedAt_InTickets")]
-    partial class AddUsedAt_InTickets
+    [Migration("20261213142211_AddUsedAt_InTickets_And_AddRatingsCount_InMovies")]
+    partial class AddUsedAt_InTickets_And_AddRatingsCount_InMovies
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -106,6 +106,9 @@ namespace Cinema.Persistence.Data.Migrations
                     b.Property<string>("PromoUrl")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("RatingsCount")
+                        .HasColumnType("int");
 
                     b.Property<string>("Title")
                         .IsRequired()

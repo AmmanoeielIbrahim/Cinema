@@ -7,6 +7,7 @@
         public int DurationMinutes { get; set; }
         public Genre Genres { get; set; }
         public double AvgRating { get; set; }
+        public int RatingsCount { get; set; }
         public string? PosterUrl { get; set; }
         public string? PromoUrl { get; set; }
         public bool IsActive { get; set; } = true;

@@ -5,12 +5,12 @@ namespace Cinema.Presentation.Controllers
     public class TicketController(ITicketServices _ticketServices) : ApiController
     {
         [Authorize(Roles = "Admin")]
-        [HttpPost("CheckTicket")]
+        [HttpPost("check-in")]
         public async Task<ActionResult<ApiResponse<bool>>> CheckTicket([FromBody] Guid ticketId)
             => Ok(await _ticketServices.CheckTicket(ticketId));
 
         [Authorize]
-        [HttpGet("ListTickets/{bookingId:guid}")]
+        [HttpGet("MyTickets/{bookingId:guid}")]
         public async Task<ActionResult<ApiResponse<IEnumerable<TicketResponse>>>> ListTickets(Guid bookingId)
         {
             var userId = GetCurrentUserId();
