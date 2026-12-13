@@ -69,12 +69,14 @@ namespace Cinema.API
             builder.Services.AddScoped<ISeatServices, SeatServices>();
             builder.Services.AddScoped<IShowtimeServices, ShowtimeServices>();
             builder.Services.AddScoped<IBookingServices, BookingServices>();
+            builder.Services.AddScoped<ITicketServices, TicketServices>();
             builder.Services.AddScoped<DataSeeding>();
             builder.Services.AddScoped<UserMappers>();
             builder.Services.AddScoped<MovieMappers>();
             builder.Services.AddScoped<HallMappers>();
             builder.Services.AddScoped<SeatMappers>();
             builder.Services.AddScoped<ShowtimeMappers>();
+            builder.Services.AddScoped<TicketMappers>();
             builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
             #endregion Services
