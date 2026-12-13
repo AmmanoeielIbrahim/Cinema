@@ -7,7 +7,7 @@ namespace Cinema.Presentation.Controllers
         , IValidator<UpdateSeatRequest> _validatorUpdateSeat) : ApiController
     {
         [HttpPost]
-        public async Task<ActionResult<bool>> CreateSeats(CreateSeatRequest request)
+        public async Task<ActionResult<ApiResponse<bool>>> CreateSeats(CreateSeatRequest request)
         {
             CheckValidator(_validatorCreateSeat, request);
             var result = await _seatServices.CreateSeats(request);
@@ -15,7 +15,7 @@ namespace Cinema.Presentation.Controllers
         }
 
         [HttpPut("{seatId}")]
-        public async Task<ActionResult<bool>> UpdateSeat(Guid seatId, UpdateSeatRequest request)
+        public async Task<ActionResult<ApiResponse<bool>>> UpdateSeat(Guid seatId, UpdateSeatRequest request)
         {
             CheckValidator(_validatorUpdateSeat, request);
             var result = await _seatServices.UpdateSeat(seatId, request);
@@ -23,14 +23,14 @@ namespace Cinema.Presentation.Controllers
         }
 
         [HttpDelete("{seatId}")]
-        public async Task<ActionResult<bool>> DeleteSeat(Guid seatId)
+        public async Task<ActionResult<ApiResponse<bool>>> DeleteSeat(Guid seatId)
         {
             var result = await _seatServices.DeleteSeat(seatId);
             return Ok(result);
         }
 
         [HttpGet("{seatId}")]
-        public async Task<ActionResult<SeatResponse>> GetSeat(Guid seatId)
+        public async Task<ActionResult<ApiResponse<SeatResponse>>> GetSeat(Guid seatId)
         {
             var result = await _seatServices.GetSeat(seatId);
             return Ok(result);
