@@ -10,4 +10,5 @@
   <Project Path="Cinema.API/Cinema.API.csproj" />
   <Project Path="Cinema.Core/Cinema.Core.csproj" Id="d8f44804-71c1-4569-be27-0489d760e62d" />
   <Project Path="Cinema.Shared/Cinema.Shared.csproj" />
+  <Project Path="Cinema.Tests/Cinema.Tests.csproj" Id="b450bce4-9d9a-4149-a3ca-00dae296d490" />
 </Solution>
