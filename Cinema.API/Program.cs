@@ -62,6 +62,7 @@ namespace Cinema.API
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
             builder.Services.AddScoped<IDashboardRepo, DashboardRepo>();
+            builder.Services.AddScoped<IReviewRepo, ReviewRepo>();
             builder.Services.AddScoped<IShowtimeRepo, ShowtimeRepo>();
             builder.Services.AddScoped<IFileServices, FileServices>();
             builder.Services.AddScoped<IUserServices, UserServices>();
@@ -71,6 +72,7 @@ namespace Cinema.API
             builder.Services.AddScoped<IShowtimeServices, ShowtimeServices>();
             builder.Services.AddScoped<IBookingServices, BookingServices>();
             builder.Services.AddScoped<ITicketServices, TicketServices>();
+            builder.Services.AddScoped<IReviewServices, ReviewServices>();
             builder.Services.AddScoped<DataSeeding>();
             builder.Services.AddScoped<UserMappers>();
             builder.Services.AddScoped<MovieMappers>();
@@ -78,6 +80,7 @@ namespace Cinema.API
             builder.Services.AddScoped<SeatMappers>();
             builder.Services.AddScoped<ShowtimeMappers>();
             builder.Services.AddScoped<TicketMappers>();
+            builder.Services.AddScoped<ReviewMappers>();
             builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
 
             #endregion Services
