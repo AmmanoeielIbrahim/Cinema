@@ -15,6 +15,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 using System.Text;
+using System.Threading.RateLimiting;
 
 namespace Cinema.API
 {
@@ -36,7 +37,11 @@ namespace Cinema.API
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireDigit = true;
+
                 options.User.RequireUniqueEmail = true;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(20);
+                options.Lockout.AllowedForNewUsers = true;
             }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
             builder.Services.Configure<JWT>(builder.Configuration.GetSection("JWT"));
             builder.Services.Configure<Admin>(builder.Configuration.GetSection("Admin"));
@@ -57,6 +62,23 @@ namespace Cinema.API
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration.GetRequiredSection("JWT")["SecretKey"]!)),
                     ClockSkew = TimeSpan.Zero
                 };
+            });
+
+            builder.Services.AddRateLimiter(options =>
+            {
+                options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+                options.AddPolicy("LoginPolicy", httpContext =>
+                {
+                    var ip = httpContext.Connection.RemoteIpAddress;
+                    return RateLimitPartition.GetFixedWindowLimiter(ip?.ToString() ?? "unknown",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 10,
+                            Window = TimeSpan.FromMinutes(60),
+                            QueueLimit = 0,
+                            AutoReplenishment = true
+                        });
+                });
             });
             builder.Services.AddAuthorization();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -108,6 +130,7 @@ namespace Cinema.API
             app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseMiddleware<GlobalExceptionMiddleware>();
+            app.UseRateLimiter();
             app.UseAuthentication();
             app.UseAuthorization();
             app.MapControllers();

@@ -1,11 +1,13 @@
 ﻿using Cinema.Shared.Dtos.User;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Cinema.Presentation.Controllers
 {
     public class UserController(IUserServices _userServices, IValidator<LoginRequest> _validatorLogin,
         IValidator<RegisterRequest> _validatorRegister) : ApiController
     {
+        [EnableRateLimiting("LoginPolicy")]
         [HttpPost("Login")]
         public async Task<ActionResult<ApiResponse<LoginResponse>>> Login(LoginRequest request)
         {

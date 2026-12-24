@@ -12,15 +12,18 @@ using System.Text;
 namespace Cinema.Services.Implementation
 {
     public class UserServices(UserManager<User> _userManager, IOptions<JWT> jwt,
-        UserMappers _mappers, IRefreshTokenRepo _refreshTokenRepo, IFileServices _fileServices) : IUserServices
+        UserMappers _mappers, IRefreshTokenRepo _refreshTokenRepo, IFileServices _fileServices,
+        SignInManager<User> _signInManager) : IUserServices
     {
         public async Task<ApiResponse<LoginResponse>> Login(LoginRequest request)
         {
             var user = await _userManager.FindByEmailAsync(request.Email) ??
                 throw new BadRequestException("Email or Password is incorrect.");
 
-            var flag = await _userManager.CheckPasswordAsync(user, request.Password);
-            if (!flag) throw new BadRequestException("Email or Password is incorrect.");
+            var flag = await _signInManager.CheckPasswordSignInAsync(user, request.Password, true);
+
+            if (flag.IsLockedOut) throw new BadRequestException("Account is locked. Please try again later.");
+            if (!flag.Succeeded) throw new BadRequestException("Email or Password is incorrect.");
 
             // After Add Send OTP.
             //if (!user.EmailConfirmed) throw new BadRequestException("Your Account not Verfied yet.");
