@@ -4,13 +4,13 @@ namespace Cinema.Services.Specifications
 {
     internal class HallFilterSpecification : BaseSpecification<Hall>
     {
-        public HallFilterSpecification(int pageIndex) : base(e => e.isActive)
+        public HallFilterSpecification(int pageIndex) : base(e => e.IsActive)
         {
             ApplyPagenation(pageIndex);
             AddOrder(e => e.Capacity);
         }
 
-        public HallFilterSpecification() : base(e => e.isActive)
+        public HallFilterSpecification() : base(e => e.IsActive)
         {
         }
     }

@@ -7,7 +7,7 @@ namespace Cinema.Services.Implementation
         private async Task<Hall> FindHall(Guid hallId)
         {
             var hall = await _unitOfWork.GetGenericRepo<Hall>().GetByIdAsync(hallId);
-            if (hall is null || !hall.isActive)
+            if (hall is null || !hall.IsActive)
                 throw new NotFoundException("Hall not found");
             return hall;
         }
@@ -25,7 +25,7 @@ namespace Cinema.Services.Implementation
         public async Task<ApiResponse<bool>> DeleteHall(Guid hallId)
         {
             Hall hall = await FindHall(hallId);
-            hall.isActive = false;
+            hall.IsActive = false;
             _unitOfWork.GetGenericRepo<Hall>().Update(hall);
             await _unitOfWork.SaveChangesAsync();
             return ApiResponse<bool>.Success(true);

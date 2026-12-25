@@ -1,4 +1,4 @@
-﻿namespace Cinema.Persistence.Data.Configuration
+﻿namespace Cinema.Persistence.Data.Configurations
 {
     internal class BookingConfiguration : IEntityTypeConfiguration<Booking>
     {

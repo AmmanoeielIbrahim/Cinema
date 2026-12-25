@@ -139,7 +139,7 @@ namespace Cinema.Services.Implementation
             var showtime = await _unitOfWork.GetGenericRepo<Showtime>().GetByIdAsync(specification)
                 ?? throw new NotFoundException("Not found showtime with this ID.");
 
-            if (!showtime.Hall.isActive)
+            if (!showtime.Hall.IsActive)
                 throw new BadRequestException("This hall is currently inactive.");
 
             if (showtime.StartTime <= now)
