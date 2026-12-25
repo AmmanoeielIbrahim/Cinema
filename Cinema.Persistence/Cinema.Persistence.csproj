@@ -11,6 +11,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+	  <None Update="Data\SeedData\*.json">
+	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+	  </None>
+	</ItemGroup>
+
+	<ItemGroup>
 	  <ProjectReference Include="..\Cinema.Core\Cinema.Core.csproj" />
 	</ItemGroup>
 

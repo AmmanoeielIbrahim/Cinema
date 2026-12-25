@@ -1,0 +1,23 @@
+[
+  {
+    "id": "20000000-0000-0000-0000-000000000001",
+    "name": "IMAX Hall 1",
+    "capacity": 6,
+    "type": "Imax",
+    "isActive": true
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000002",
+    "name": "Standard Hall 2",
+    "capacity": 6,
+    "type": "Standard",
+    "isActive": true
+  },
+  {
+    "id": "20000000-0000-0000-0000-000000000003",
+    "name": "VIP Hall 3",
+    "capacity": 6,
+    "type": "VIP",
+    "isActive": true
+  }
+]
