@@ -9,6 +9,7 @@ using Cinema.ServicesAbstraction.Abstractions;
 using Cinema.Shared.Setting;
 using Cinema.Shared.Validators.User;
 using FluentValidation;
+using Hangfire;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -31,6 +32,13 @@ namespace Cinema.API
             builder.Services.AddOpenApi();
             builder.Services.AddDbContext<ApplicationDbContext>(e =>
             e.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+            builder.Services.AddHangfire(config =>
+            {
+                config.UseSqlServerStorage(
+                    builder.Configuration.GetConnectionString("DefaultConnection")
+                );
+            });
+            builder.Services.AddHangfireServer();
             builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
             {
                 options.Password.RequireNonAlphanumeric = true;
@@ -130,6 +138,7 @@ namespace Cinema.API
             app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseMiddleware<GlobalExceptionMiddleware>();
+            app.UseHangfireDashboard();
             app.UseRateLimiter();
             app.UseAuthentication();
             app.UseAuthorization();

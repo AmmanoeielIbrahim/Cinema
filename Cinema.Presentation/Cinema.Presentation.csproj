@@ -9,6 +9,11 @@
 		<FrameworkReference Include="Microsoft.AspNetCore.App"></FrameworkReference>
 	</ItemGroup>
 	<ItemGroup>
+	  <PackageReference Include="Hangfire.AspNetCore" Version="1.8.25" />
+	  <PackageReference Include="Hangfire.SqlServer" Version="1.8.25" />
+	  <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+	</ItemGroup>
+	<ItemGroup>
 	  <ProjectReference Include="..\Cinema.ServicesAbstraction\Cinema.ServicesAbstraction.csproj" />
 	</ItemGroup>
 
