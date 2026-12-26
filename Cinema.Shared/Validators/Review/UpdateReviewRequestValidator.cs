@@ -7,7 +7,7 @@ namespace Cinema.Shared.Validators.Review
     {
         public UpdateReviewRequestValidator()
         {
-            RuleFor(e => e.Comment).MinimumLength(1).MaximumLength(300);
+            RuleFor(e => e.Comment).MinimumLength(1).MaximumLength(500);
             RuleFor(e => e.Rating).InclusiveBetween(0, 10);
         }
     }

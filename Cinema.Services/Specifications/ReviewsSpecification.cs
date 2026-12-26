@@ -1,4 +1,4 @@
-﻿using Cinema.Core.Abstractions.Specifications;
+using Cinema.Core.Abstractions.Specifications;
 
 namespace Cinema.Services.Specifications
 {
@@ -8,10 +8,14 @@ namespace Cinema.Services.Specifications
         {
         }
 
+        public ReviewsSpecification(Guid movieID, Guid userId) : base(e => e.MovieId == movieID && e.UserId == userId)
+        {
+        }
+
         public ReviewsSpecification(Guid movieID, int pageIndex) : this(movieID)
         {
             AddOrderDesc(e => e.Rating);
-            AddOrder(e => e.CreatedAt);
+            AddThenByDesc(e => e.CreatedAt);
             ApplyPagenation(pageIndex);
         }
     }

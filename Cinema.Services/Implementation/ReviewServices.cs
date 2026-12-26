@@ -1,85 +1,97 @@
-﻿using Cinema.Shared.Dtos.Review;
+using Cinema.Shared.Dtos.Review;
 
 namespace Cinema.Services.Implementation
 {
     public class ReviewServices(IReviewRepo _reviewRepo, IUnitOfWork _unitOfWork,
         ReviewMappers _mappers) : IReviewServices
     {
-        private async Task<Review> FindReview(Guid reviewId, Guid userId)
+        private async Task<Review> FindReview(Guid reviewId, Guid userId, CancellationToken cancellationToken = default)
         {
-            var review = await _unitOfWork.GetGenericRepo<Review>().GetByIdAsync(reviewId) ??
+            var review = await _unitOfWork.GetGenericRepo<Review>().GetByIdAsync(reviewId, cancellationToken) ??
                 throw new NotFoundException("Not Found review with this Id");
             if (review.UserId != userId)
                 throw new ForbiddenException("Your not allowed to access this review");
             return review;
         }
 
-        private async Task<Movie> FindMovie(Guid movieId)
-            => await _unitOfWork.GetGenericRepo<Movie>().GetByIdAsync(movieId) ??
-                throw new NotFoundException("Not Found movie with this id");
-
-        public async Task<ApiResponse<ReviewResponse>> AddReview(Guid userId, CreateReviewRequest request)
+        private async Task<Movie> FindMovie(Guid movieId, CancellationToken cancellationToken = default)
         {
-            if (!await _reviewRepo.HaveAtLeastBooking(userId))
+            var movie = await _unitOfWork.GetGenericRepo<Movie>().GetByIdAsync(movieId, cancellationToken);
+            if (movie is null || !movie.IsActive)
+                throw new NotFoundException("Not Found movie with this id");
+            return movie;
+        }
+
+        public async Task<ApiResponse<ReviewResponse>> AddReview(Guid userId, CreateReviewRequest request, CancellationToken cancellationToken = default)
+        {
+            if (!await _reviewRepo.HaveAtLeastBooking(userId, request.MovieId, cancellationToken))
                 throw new BadRequestException("At least one Booking Succes because you can Share your Review.");
 
-            var movie = await FindMovie(request.MovieId);
-            Review review = _mappers.ToEntity(request);
+            var movie = await FindMovie(request.MovieId, cancellationToken);
 
+            var alreadyReviewed = await _unitOfWork.GetGenericRepo<Review>()
+                .GetCountAsync(new ReviewsSpecification(request.MovieId, userId), cancellationToken) > 0;
+            if (alreadyReviewed)
+                throw new ConflictException("You have already reviewed this movie");
+
+            Review review = _mappers.ToEntity(request);
+            review.UserId = userId;
             review.CreatedAt = DateTime.UtcNow;
             double totalrating = (movie.AvgRating * movie.RatingsCount) + request.Rating;
             movie.RatingsCount++;
             movie.AvgRating = totalrating / movie.RatingsCount;
 
-            await _unitOfWork.GetGenericRepo<Review>().AddAsync(review);
-            _unitOfWork.GetGenericRepo<Movie>().Update(movie);
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.GetGenericRepo<Review>().AddAsync(review, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             var dto = _mappers.ToDto(review);
             return ApiResponse<ReviewResponse>.Success(dto);
         }
 
-        public async Task<ApiResponse<bool>> Delete(Guid userId, Guid reviewId)
+        public async Task<ApiResponse<bool>> Delete(Guid userId, Guid reviewId, CancellationToken cancellationToken = default)
         {
-            var review = await FindReview(reviewId, userId);
-            var movie = await FindMovie(review.MovieId);
+            var review = await FindReview(reviewId, userId, cancellationToken);
+            var movie = await FindMovie(review.MovieId, cancellationToken);
 
             double totalrating = (movie.AvgRating * movie.RatingsCount) - review.Rating;
             movie.RatingsCount--;
-            movie.AvgRating = totalrating / movie.RatingsCount;
+            movie.AvgRating = movie.RatingsCount <= 0 ? 0 : totalrating / movie.RatingsCount;
 
-            _unitOfWork.GetGenericRepo<Movie>().Update(movie);
             _unitOfWork.GetGenericRepo<Review>().Delete(review);
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
             return ApiResponse<bool>.Success(true);
         }
 
-        public async Task<ApiResponse<PagenatedResult<ReviewResponse>>> GetAllReviews(Guid movieId, int? pageIndex)
+        public async Task<ApiResponse<PagenatedResult<ReviewResponse>>> GetAllReviews(Guid movieId, int? pageIndex, CancellationToken cancellationToken = default)
         {
-            await FindMovie(movieId);
+            var movie = await _unitOfWork.GetGenericRepo<Movie>()
+                .GetByIdAsync(new MovieFiltersSpecification(movieId), withTracking: false, cancellationToken);
+            if (movie is null)
+                throw new NotFoundException("Not Found movie with this id");
+
             if (pageIndex is null || pageIndex <= 0) pageIndex = 1;
 
             var specification = new ReviewsSpecification(movieId, pageIndex.Value);
-            var reviews = await _unitOfWork.GetGenericRepo<Review>().GetAllAsync(specification);
+            var reviews = await _unitOfWork.GetGenericRepo<Review>().GetAllAsync(specification, cancellationToken: cancellationToken);
             var dtos = reviews.Select(_mappers.ToDto);
 
             var specificationCount = new ReviewsSpecification(movieId);
-            var reviewsCount = await _unitOfWork.GetGenericRepo<Review>().GetCountAsync(specificationCount);
+            var reviewsCount = await _unitOfWork.GetGenericRepo<Review>().GetCountAsync(specificationCount, cancellationToken);
 
-            return PagenatedResult<ReviewResponse>.Success(pageIndex.Value, reviews.Count(), reviewsCount, dtos);
+            return PagenatedResult<ReviewResponse>.Success(pageIndex.Value, specification.Take, reviewsCount, dtos);
         }
 
-        public async Task<ApiResponse<ReviewResponse>> GetReview(Guid userId, Guid reviewId)
+        public async Task<ApiResponse<ReviewResponse>> GetReview(Guid userId, Guid reviewId, CancellationToken cancellationToken = default)
         {
-            var review = await FindReview(reviewId, userId);
+            var review = await FindReview(reviewId, userId, cancellationToken);
             var dto = _mappers.ToDto(review);
             return ApiResponse<ReviewResponse>.Success(dto);
         }
 
-        public async Task<ApiResponse<ReviewResponse>> Update(Guid userId, UpdateReviewRequest request)
+        public async Task<ApiResponse<ReviewResponse>> Update(Guid userId, UpdateReviewRequest request, CancellationToken cancellationToken = default)
         {
-            var review = await FindReview(request.reviewId, userId);
-            var movie = await FindMovie(review.MovieId);
+            var review = await FindReview(request.reviewId, userId, cancellationToken);
+            var movie = await FindMovie(review.MovieId, cancellationToken);
 
             double totalrating = (movie.AvgRating * movie.RatingsCount) - review.Rating + request.Rating;
             movie.AvgRating = totalrating / movie.RatingsCount;
@@ -88,9 +100,7 @@ namespace Cinema.Services.Implementation
             review.Comment = request.Comment;
             review.Rating = request.Rating;
 
-            _unitOfWork.GetGenericRepo<Review>().Update(review);
-            _unitOfWork.GetGenericRepo<Movie>().Update(movie);
-            await _unitOfWork.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             var dto = _mappers.ToDto(review);
             return ApiResponse<ReviewResponse>.Success(dto);

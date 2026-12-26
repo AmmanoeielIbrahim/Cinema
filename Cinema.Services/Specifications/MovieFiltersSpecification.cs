@@ -1,4 +1,4 @@
-﻿using Cinema.Core.Abstractions.Specifications;
+using Cinema.Core.Abstractions.Specifications;
 using Cinema.Shared.Dtos.Movie;
 
 namespace Cinema.Services.Specifications

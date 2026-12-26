@@ -1,4 +1,4 @@
-﻿using Cinema.Shared.Dtos.Movie;
+using Cinema.Shared.Dtos.Movie;
 using Microsoft.AspNetCore.Http;
 
 namespace Cinema.Services.Implementation

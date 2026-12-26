@@ -9,6 +9,7 @@ namespace Cinema.Shared.Validators.Review
         {
             RuleFor(e => e.Comment).MinimumLength(1).MaximumLength(500);
             RuleFor(e => e.Rating).InclusiveBetween(0, 10);
+            RuleFor(e => e.MovieId).NotEmpty();
         }
     }
 }

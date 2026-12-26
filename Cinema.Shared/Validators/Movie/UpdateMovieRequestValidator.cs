@@ -1,4 +1,4 @@
-﻿using Cinema.Shared.Dtos.Movie;
+using Cinema.Shared.Dtos.Movie;
 using FluentValidation;
 
 namespace Cinema.Shared.Validators.Movie

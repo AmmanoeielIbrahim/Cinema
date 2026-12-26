@@ -1,4 +1,4 @@
-﻿using Cinema.Core.Abstractions.Specifications;
+using Cinema.Core.Abstractions.Specifications;
 using Cinema.Core.Models;
 using Cinema.Core.Repos;
 using Cinema.Services.Implementation;
