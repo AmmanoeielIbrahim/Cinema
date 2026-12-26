@@ -1,16 +1,16 @@
-﻿using Cinema.Core.Abstractions.Specifications;
+using Cinema.Core.Abstractions.Specifications;
 
 namespace Cinema.Core.Repos
 {
     public interface IGenericRepo<TEntity> where TEntity : class
     {
-        Task<TEntity?> GetByIdAsync(Guid Id);
+        Task<TEntity?> GetByIdAsync(Guid Id, CancellationToken cancellationToken = default);
 
-        Task<IEnumerable<TEntity>> GetAllAsync(bool withTracking = false);
+        Task<IEnumerable<TEntity>> GetAllAsync(bool withTracking = false, CancellationToken cancellationToken = default);
 
-        Task AddAsync(TEntity entity);
+        Task AddAsync(TEntity entity, CancellationToken cancellationToken = default);
 
-        Task AddRangeAsync(IEnumerable<TEntity> entities);
+        Task AddRangeAsync(IEnumerable<TEntity> entities, CancellationToken cancellationToken = default);
 
         void Update(TEntity entity);
 
@@ -18,11 +18,11 @@ namespace Cinema.Core.Repos
 
         #region Specification
 
-        Task<TEntity?> GetByIdAsync(ISpecification<TEntity> specification);
+        Task<TEntity?> GetByIdAsync(ISpecification<TEntity> specification, bool withTracking = true, CancellationToken cancellationToken = default);
 
-        Task<IEnumerable<TEntity>> GetAllAsync(ISpecification<TEntity> specification, bool withTracking = false);
+        Task<IEnumerable<TEntity>> GetAllAsync(ISpecification<TEntity> specification, bool withTracking = false, CancellationToken cancellationToken = default);
 
-        Task<int> GetCountAsync(ISpecification<TEntity> specification);
+        Task<int> GetCountAsync(ISpecification<TEntity> specification, CancellationToken cancellationToken = default);
 
         #endregion Specification
     }

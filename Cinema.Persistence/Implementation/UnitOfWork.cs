@@ -1,4 +1,4 @@
-﻿namespace Cinema.Persistence.Implementation
+namespace Cinema.Persistence.Implementation
 {
     public class UnitOfWork(ApplicationDbContext _dbContext) : IUnitOfWork
     {
@@ -13,6 +13,7 @@
             return (IGenericRepo<TEntity>)_repos[key];
         }
 
-        public async Task<int> SaveChangesAsync() => await _dbContext.SaveChangesAsync();
+        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+            => await _dbContext.SaveChangesAsync(cancellationToken);
     }
 }

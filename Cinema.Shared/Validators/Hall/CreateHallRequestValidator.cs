@@ -1,4 +1,4 @@
-﻿using Cinema.Shared.Dtos.Hall;
+using Cinema.Shared.Dtos.Hall;
 using FluentValidation;
 
 namespace Cinema.Shared.Validators.Hall
@@ -7,8 +7,9 @@ namespace Cinema.Shared.Validators.Hall
     {
         public CreateHallRequestValidator()
         {
-            RuleFor(e => e.Capacity).NotNull().NotEmpty().GreaterThan(0);
-            RuleFor(e => e.Name).NotNull().NotEmpty().MaximumLength(15);
+            RuleFor(e => e.Capacity).GreaterThan(0);
+            RuleFor(e => e.Name).NotNull().NotEmpty().MaximumLength(50);
+            RuleFor(e => e.Type).IsInEnum();
         }
     }
 }

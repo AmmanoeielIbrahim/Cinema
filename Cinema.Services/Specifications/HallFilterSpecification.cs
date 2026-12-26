@@ -1,4 +1,4 @@
-﻿using Cinema.Core.Abstractions.Specifications;
+using Cinema.Core.Abstractions.Specifications;
 
 namespace Cinema.Services.Specifications
 {
@@ -8,9 +8,14 @@ namespace Cinema.Services.Specifications
         {
             ApplyPagenation(pageIndex);
             AddOrder(e => e.Capacity);
+            AddThenByAsc(e => e.Id);
         }
 
         public HallFilterSpecification() : base(e => e.IsActive)
+        {
+        }
+
+        public HallFilterSpecification(Guid hallId) : base(e => e.Id == hallId && e.IsActive)
         {
         }
     }
