@@ -8,6 +8,7 @@ namespace Cinema.Services.Specifications
             : base(b => b.Id == bookingId)
         {
             AddIncluding(b => b.Tickets);
+            AddIncluding(b => b.Payments);
         }
     }
 }
