@@ -1,4 +1,5 @@
-﻿using Cinema.Core.Models;
+﻿using Cinema.Core.Abstractions.Specifications;
+using Cinema.Core.Models;
 using Cinema.Core.Repos;
 using Cinema.Services.Implementation;
 using Cinema.Services.Mappers;
@@ -48,7 +49,7 @@ namespace Cinema.Tests.Services
         [Fact]
         public async Task GetMovie_WhenMovieExists_ReturnMovie()
         {
-            _movieRepo.Setup(e => e.GetByIdAsync(movie.Id))
+            _movieRepo.Setup(e => e.GetByIdAsync(It.IsAny<ISpecification<Movie>>(), false, It.IsAny<CancellationToken>()))
                  .ReturnsAsync(movie);
 
             var result = await _services.GetMovie(movie.Id);
@@ -58,14 +59,14 @@ namespace Cinema.Tests.Services
             Assert.NotNull(result.Data);
             Assert.Equal(result.Data.Id, movie.Id);
             Assert.Equal(result.Data.Title, movie.Title);
-            _movieRepo.Verify(e => e.GetByIdAsync(movie.Id), Times.Once);
+            _movieRepo.Verify(e => e.GetByIdAsync(It.IsAny<ISpecification<Movie>>(), false, It.IsAny<CancellationToken>()), Times.Once);
         }
 
         [Fact]
         public async Task GetMovie_WhenNotFoundThisMove_ReturnNotFoundException()
         {
             Guid movieId = Guid.NewGuid();
-            _movieRepo.Setup(e => e.GetByIdAsync(movieId))
+            _movieRepo.Setup(e => e.GetByIdAsync(It.IsAny<ISpecification<Movie>>(), false, It.IsAny<CancellationToken>()))
                 .ReturnsAsync((Movie?)null);
 
             await Assert.ThrowsAsync<NotFoundException>(
@@ -77,25 +78,16 @@ namespace Cinema.Tests.Services
         #region UpdateMovie
 
         [Fact]
-        public async Task UpdateMovie_SuccesUpdated_NotFoundException()
+        public async Task UpdateMovie_WhenMovieExists_ReturnsUpdatedMovie()
         {
+            _movieRepo.Setup(e => e.GetByIdAsync(movie.Id, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(movie);
+
             var updateMovie = new UpdateMovieRequest
             {
                 DurationMinutes = 130,
                 Genres = Genre.Action,
                 Title = "End Game"
-            };
-            Movie newMovie = new()
-            {
-                Genres = updateMovie.Genres,
-                IsActive = movie.IsActive,
-                DurationMinutes = updateMovie.DurationMinutes,
-                AvgRating = movie.AvgRating,
-                Id = movie.Id,
-                RatingsCount = movie.RatingsCount,
-                PosterUrl = movie.PosterUrl,
-                PromoUrl = movie.PromoUrl,
-                Title = updateMovie.Title
             };
 
             var result = await _services.UpdateMovie(movie.Id, updateMovie);
@@ -103,7 +95,7 @@ namespace Cinema.Tests.Services
             Assert.NotNull(result);
             Assert.True(result.IsSuccess);
             Assert.NotNull(result.Data);
-            Assert.Equal(result.Data.Title, newMovie.Title);
+            Assert.Equal(updateMovie.Title, result.Data.Title);
         }
 
         #endregion UpdateMovie

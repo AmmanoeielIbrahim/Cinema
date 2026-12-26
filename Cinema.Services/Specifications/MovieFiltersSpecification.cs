@@ -12,10 +12,15 @@ namespace Cinema.Services.Specifications
         {
         }
 
+        public MovieFiltersSpecification(Guid movieId) : base(e => e.Id == movieId && e.IsActive)
+        {
+        }
+
         public MovieFiltersSpecification(MovieFiltersRequest request, int pageIndex) :
             this(request)
         {
             AddOrderDesc(e => e.AvgRating);
+            AddThenByAsc(e => e.Id);
             ApplyPagenation(pageIndex);
         }
     }

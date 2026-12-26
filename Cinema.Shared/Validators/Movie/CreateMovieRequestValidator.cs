@@ -7,8 +7,8 @@ namespace Cinema.Shared.Validators.Movie
     {
         public CreateMovieRequestValidator()
         {
-            RuleFor(e => e.Title).NotNull().NotEmpty().MaximumLength(50);
-            RuleFor(e => e.DurationMinutes).NotNull().NotEmpty().InclusiveBetween(30, 150);
+            RuleFor(e => e.Title).NotNull().NotEmpty().MaximumLength(100);
+            RuleFor(e => e.DurationMinutes).InclusiveBetween(30, 300);
         }
     }
 }
