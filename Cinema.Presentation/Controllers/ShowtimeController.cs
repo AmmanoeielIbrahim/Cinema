@@ -1,4 +1,4 @@
-﻿using Cinema.Shared.Dtos.Seat;
+using Cinema.Shared.Dtos.Seat;
 using Cinema.Shared.Dtos.Showtime;
 
 namespace Cinema.Presentation.Controllers
@@ -10,50 +10,50 @@ namespace Cinema.Presentation.Controllers
         IValidator<ShowtimeFilter> _filterValidator) : ApiController
     {
         [HttpPost]
-        public async Task<ActionResult<ApiResponse<ShowtimeResponse>>> CreateShowtime(CreateShowtimeRequest request)
+        public async Task<ActionResult<ApiResponse<ShowtimeResponse>>> CreateShowtime(CreateShowtimeRequest request, CancellationToken cancellationToken)
         {
             CheckValidator(_createRequestValidator, request);
-            var result = await _showtimeServices.CreateShowtimesAsync(request);
+            var result = await _showtimeServices.CreateShowtimesAsync(request, cancellationToken);
             return Ok(result);
         }
 
         [HttpPut("{id:guid}")]
-        public async Task<ActionResult<ApiResponse<ShowtimeResponse>>> UpdateShowtime(Guid id, UpdateShowtimeRequest request)
+        public async Task<ActionResult<ApiResponse<ShowtimeResponse>>> UpdateShowtime(Guid id, UpdateShowtimeRequest request, CancellationToken cancellationToken)
         {
             CheckValidator(_updateRequestValidator, request);
-            var result = await _showtimeServices.UpdateShowtimeAsync(id, request);
+            var result = await _showtimeServices.UpdateShowtimeAsync(id, request, cancellationToken);
             return Ok(result);
         }
 
         [HttpDelete("{id:guid}")]
-        public async Task<ActionResult<ApiResponse<bool>>> DeleteShowtime(Guid id)
+        public async Task<ActionResult<ApiResponse<bool>>> DeleteShowtime(Guid id, CancellationToken cancellationToken)
         {
-            var result = await _showtimeServices.DeleteShowtimeAsync(id);
+            var result = await _showtimeServices.DeleteShowtimeAsync(id, cancellationToken);
             return Ok(result);
         }
 
         [Authorize]
         [HttpGet("{id:guid}")]
-        public async Task<ActionResult<ApiResponse<ShowtimeResponse>>> GetShowtime(Guid id)
+        public async Task<ActionResult<ApiResponse<ShowtimeResponse>>> GetShowtime(Guid id, CancellationToken cancellationToken)
         {
-            var result = await _showtimeServices.GetShowtimeAsync(id);
+            var result = await _showtimeServices.GetShowtimeAsync(id, cancellationToken);
             return Ok(result);
         }
 
         [Authorize]
         [HttpGet("GetShowtimes")]
-        public async Task<ActionResult<PagenatedResult<ShowtimeResponse>>> GetShowtimes([FromQuery] ShowtimeFilter filter)
+        public async Task<ActionResult<ApiResponse<PagenatedResult<ShowtimeResponse>>>> GetShowtimes([FromQuery] ShowtimeFilter filter, CancellationToken cancellationToken)
         {
             CheckValidator(_filterValidator, filter);
-            var result = await _showtimeServices.GetShowtimesAsync(filter);
+            var result = await _showtimeServices.GetShowtimesAsync(filter, cancellationToken);
             return Ok(result);
         }
 
         [Authorize]
         [HttpGet("GetMapSeat/{showtimeId:guid}")]
-        public async Task<ActionResult<ApiResponse<ICollection<MapSeatsResponse>>>> GetMapSeat(Guid showtimeId)
+        public async Task<ActionResult<ApiResponse<ICollection<MapSeatsResponse>>>> GetMapSeat(Guid showtimeId, CancellationToken cancellationToken)
         {
-            var result = await _showtimeServices.GetMapSeatAsync(showtimeId);
+            var result = await _showtimeServices.GetMapSeatAsync(showtimeId, cancellationToken);
             return Ok(result);
         }
     }

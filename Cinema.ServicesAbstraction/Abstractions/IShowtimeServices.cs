@@ -5,16 +5,16 @@ namespace Cinema.ServicesAbstraction.Abstractions
 {
     public interface IShowtimeServices
     {
-        Task<ApiResponse<ShowtimeResponse>> CreateShowtimesAsync(CreateShowtimeRequest request);
+        Task<ApiResponse<ShowtimeResponse>> CreateShowtimesAsync(CreateShowtimeRequest request, CancellationToken cancellationToken = default);
 
-        Task<ApiResponse<ShowtimeResponse>> GetShowtimeAsync(Guid showtimeId);
+        Task<ApiResponse<ShowtimeResponse>> GetShowtimeAsync(Guid showtimeId, CancellationToken cancellationToken = default);
 
-        Task<ApiResponse<PagenatedResult<ShowtimeResponse>>> GetShowtimesAsync(ShowtimeFilter filter);
+        Task<ApiResponse<PagenatedResult<ShowtimeResponse>>> GetShowtimesAsync(ShowtimeFilter filter, CancellationToken cancellationToken = default);
 
-        Task<ApiResponse<bool>> DeleteShowtimeAsync(Guid showtimeId);
+        Task<ApiResponse<bool>> DeleteShowtimeAsync(Guid showtimeId, CancellationToken cancellationToken = default);
 
-        Task<ApiResponse<ShowtimeResponse>> UpdateShowtimeAsync(Guid showtimeId, UpdateShowtimeRequest request);
+        Task<ApiResponse<ShowtimeResponse>> UpdateShowtimeAsync(Guid showtimeId, UpdateShowtimeRequest request, CancellationToken cancellationToken = default);
 
-        Task<ApiResponse<ICollection<MapSeatsResponse>>> GetMapSeatAsync(Guid showtimeId);
+        Task<ApiResponse<ICollection<MapSeatsResponse>>> GetMapSeatAsync(Guid showtimeId, CancellationToken cancellationToken = default);
     }
 }

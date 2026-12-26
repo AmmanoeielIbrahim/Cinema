@@ -17,6 +17,8 @@ namespace Cinema.Services.Specifications
         {
             AddIncluding(e => e.Movie);
             AddIncluding(e => e.Hall);
+            AddOrder(e => e.StartTime);
+            AddThenByAsc(e => e.Id);
             ApplyPagenation(pageIndex);
         }
     }
