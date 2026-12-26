@@ -1,4 +1,4 @@
-﻿using Cinema.Shared.Dtos.Booking;
+using Cinema.Shared.Dtos.Booking;
 
 namespace Cinema.ServicesAbstraction.Abstractions
 {

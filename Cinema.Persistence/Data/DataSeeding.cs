@@ -1,8 +1,8 @@
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Cinema.Shared.Setting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Cinema.Persistence.Data
 {
