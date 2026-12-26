@@ -7,7 +7,7 @@
     "avgRating": 4.5,
     "ratingsCount": 2,
     "posterUrl": "/images/posters/inception.jpg",
-    "promoUrl": "/videos/promos/inception.mp4",
+    "promoUrl": "https://www.youtube.com/watch?v=YoHD9XEInc0",
     "isActive": true
   },
   {
@@ -18,7 +18,7 @@
     "avgRating": 4.0,
     "ratingsCount": 1,
     "posterUrl": "/images/posters/dark-knight.jpg",
-    "promoUrl": "/videos/promos/dark-knight.mp4",
+    "promoUrl": "https://www.youtube.com/watch?v=EXeTwQWrcwY",
     "isActive": true
   },
   {
@@ -29,7 +29,7 @@
     "avgRating": 5.0,
     "ratingsCount": 1,
     "posterUrl": "/images/posters/interstellar.jpg",
-    "promoUrl": "/videos/promos/interstellar.mp4",
+    "promoUrl": "https://www.youtube.com/watch?v=zSWdZVtXT7E",
     "isActive": true
   },
   {
@@ -40,7 +40,7 @@
     "avgRating": 0.0,
     "ratingsCount": 0,
     "posterUrl": "/images/posters/toy-story.jpg",
-    "promoUrl": "/videos/promos/toy-story.mp4",
+    "promoUrl": "https://www.youtube.com/watch?v=v-PjgYDrg70",
     "isActive": true
   }
 ]

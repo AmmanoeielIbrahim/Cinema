@@ -51,20 +51,6 @@ namespace Cinema.Services.Implementation
             return ApiResponse<bool>.Success(true, "Poster removed successfully.");
         }
 
-        public async Task<ApiResponse<bool>> DeleteTrailer(Guid movieId, CancellationToken cancellationToken = default)
-        {
-            var movie = await FindMovie(movieId, cancellationToken);
-            if (string.IsNullOrEmpty(movie.PromoUrl))
-                throw new BadRequestException("Dont have Promo.");
-
-            var oldPromoUrl = movie.PromoUrl;
-            movie.PromoUrl = null;
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            _fileServices.DeleteFile(oldPromoUrl);
-            return ApiResponse<bool>.Success(true, "Promo removed successfully.");
-        }
-
         public async Task<ApiResponse<MovieResponse>> GetMovie(Guid id, CancellationToken cancellationToken = default)
         {
             var movie = await _unitOfWork.GetGenericRepo<Movie>()
@@ -82,6 +68,7 @@ namespace Cinema.Services.Implementation
             movie.DurationMinutes = request.DurationMinutes;
             movie.Genres = request.Genres;
             movie.Title = request.Title;
+            movie.PromoUrl = string.IsNullOrWhiteSpace(request.PromoUrl) ? null : request.PromoUrl;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -100,21 +87,6 @@ namespace Cinema.Services.Implementation
 
             if (!string.IsNullOrWhiteSpace(oldPosterUrl))
                 _fileServices.DeleteFile(oldPosterUrl);
-
-            return ApiResponse<string>.Success(relativePath);
-        }
-
-        public async Task<ApiResponse<string>> UploadTrailer(Guid movieId, IFormFile file, CancellationToken cancellationToken = default)
-        {
-            var movie = await FindMovie(movieId, cancellationToken);
-            var relativePath = await _fileServices.UploadVideoAsync(file, "trailers");
-
-            var oldPromoUrl = movie.PromoUrl;
-            movie.PromoUrl = relativePath;
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            if (!string.IsNullOrWhiteSpace(oldPromoUrl))
-                _fileServices.DeleteFile(oldPromoUrl);
 
             return ApiResponse<string>.Success(relativePath);
         }

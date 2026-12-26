@@ -1,4 +1,4 @@
-﻿using Cinema.Shared.Dtos.Seat;
+using Cinema.Shared.Dtos.Seat;
 using Cinema.Shared.Dtos.Showtime;
 
 namespace Cinema.ServicesAbstraction.Abstractions

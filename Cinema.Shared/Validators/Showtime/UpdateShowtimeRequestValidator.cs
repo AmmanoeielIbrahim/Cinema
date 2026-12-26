@@ -1,4 +1,4 @@
-﻿using Cinema.Shared.Dtos.Showtime;
+using Cinema.Shared.Dtos.Showtime;
 using FluentValidation;
 
 namespace Cinema.Shared.Validators.Showtime

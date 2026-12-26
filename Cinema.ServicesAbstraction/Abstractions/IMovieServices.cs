@@ -17,10 +17,6 @@ namespace Cinema.ServicesAbstraction.Abstractions
 
         Task<ApiResponse<string>> UploadPoster(Guid movieId, IFormFile file, CancellationToken cancellationToken = default);
 
-        Task<ApiResponse<string>> UploadTrailer(Guid movieId, IFormFile file, CancellationToken cancellationToken = default);
-
         Task<ApiResponse<bool>> DeletePoster(Guid movieId, CancellationToken cancellationToken = default);
-
-        Task<ApiResponse<bool>> DeleteTrailer(Guid movieId, CancellationToken cancellationToken = default);
     }
 }

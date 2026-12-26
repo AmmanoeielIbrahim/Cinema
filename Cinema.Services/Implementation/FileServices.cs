@@ -7,23 +7,43 @@ namespace Cinema.Services.Implementation
     public class FileServices(IWebHostEnvironment _webHostEnvironment, ILogger<FileServices> _logger) : IFileServices
     {
         private const long DefaultMaxImageSizeBytes = 5 * 1024 * 1024;
-        private const long DefaultMaxVideoSizeBytes = 100 * 1024 * 1024;
 
         private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
         {
             ".jpg", ".jpeg", ".png", ".webp"
         };
 
-        private static readonly HashSet<string> AllowedVideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+        public async Task<string> UploadImageAsync(IFormFile file, string folderName, long maxSizeBytes = DefaultMaxImageSizeBytes, CancellationToken cancellationToken = default)
         {
-            ".mp4", ".webm", ".mov", ".m4v", ".mkv"
-        };
+            if (file is null || file.Length == 0)
+                throw new BadRequestException("No image file was provided.");
 
-        public Task<string> UploadImageAsync(IFormFile file, string folderName, long maxSizeBytes = DefaultMaxImageSizeBytes, CancellationToken cancellationToken = default)
-            => UploadFileAsync(file, folderName, AllowedImageExtensions, maxSizeBytes, "image", cancellationToken);
+            if (file.Length > maxSizeBytes)
+            {
+                var maxSizeMb = Math.Round(maxSizeBytes / (1024d * 1024d), 2);
+                throw new BadRequestException($"Image size exceeds maximum allowed size ({maxSizeMb} MB).");
+            }
 
-        public Task<string> UploadVideoAsync(IFormFile file, string folderName, long maxSizeBytes = DefaultMaxVideoSizeBytes, CancellationToken cancellationToken = default)
-            => UploadFileAsync(file, folderName, AllowedVideoExtensions, maxSizeBytes, "video", cancellationToken);
+            var extension = Path.GetExtension(file.FileName);
+            if (string.IsNullOrWhiteSpace(extension) || !AllowedImageExtensions.Contains(extension))
+            {
+                var allowedFormats = string.Join(", ", AllowedImageExtensions);
+                throw new BadRequestException($"Invalid image file type. Allowed formats: {allowedFormats}.");
+            }
+
+            var uploadsRoot = Path.Combine(GetRootPath(), "uploads");
+            var safeFolderName = folderName.Trim('/', '\\');
+            var targetDirectory = ResolveSafePath(uploadsRoot, Path.Combine(uploadsRoot, safeFolderName));
+            Directory.CreateDirectory(targetDirectory);
+
+            var uniqueFileName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+            var fullPath = ResolveSafePath(uploadsRoot, Path.Combine(targetDirectory, uniqueFileName));
+
+            await using var stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
+            await file.CopyToAsync(stream, cancellationToken);
+
+            return $"/uploads/{safeFolderName.Replace('\\', '/')}/{uniqueFileName}";
+        }
 
         public void DeleteFile(string? relativePath)
         {
@@ -48,39 +68,6 @@ namespace Cinema.Services.Implementation
             {
                 _logger.LogWarning(ex, "Failed to delete file at path {RelativePath}.", relativePath);
             }
-        }
-
-        private async Task<string> UploadFileAsync(IFormFile file, string folderName, HashSet<string> allowedExtensions,
-            long maxSizeBytes, string fileLabel, CancellationToken cancellationToken)
-        {
-            if (file is null || file.Length == 0)
-                throw new BadRequestException($"No {fileLabel} file was provided.");
-
-            if (file.Length > maxSizeBytes)
-            {
-                var maxSizeMb = Math.Round(maxSizeBytes / (1024d * 1024d), 2);
-                throw new BadRequestException($"{char.ToUpperInvariant(fileLabel[0])}{fileLabel[1..]} size exceeds maximum allowed size ({maxSizeMb} MB).");
-            }
-
-            var extension = Path.GetExtension(file.FileName);
-            if (string.IsNullOrWhiteSpace(extension) || !allowedExtensions.Contains(extension))
-            {
-                var allowedFormats = string.Join(", ", allowedExtensions);
-                throw new BadRequestException($"Invalid {fileLabel} file type. Allowed formats: {allowedFormats}.");
-            }
-
-            var uploadsRoot = Path.Combine(GetRootPath(), "uploads");
-            var safeFolderName = folderName.Trim('/', '\\');
-            var targetDirectory = ResolveSafePath(uploadsRoot, Path.Combine(uploadsRoot, safeFolderName));
-            Directory.CreateDirectory(targetDirectory);
-
-            var uniqueFileName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
-            var fullPath = ResolveSafePath(uploadsRoot, Path.Combine(targetDirectory, uniqueFileName));
-
-            await using var stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
-            await file.CopyToAsync(stream, cancellationToken);
-
-            return $"/uploads/{safeFolderName.Replace('\\', '/')}/{uniqueFileName}";
         }
 
         private string GetRootPath()
