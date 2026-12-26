@@ -1,4 +1,4 @@
-﻿namespace Cinema.ServicesAbstraction.Abstractions
+namespace Cinema.ServicesAbstraction.Abstractions
 {
     public interface IOtpService
     {

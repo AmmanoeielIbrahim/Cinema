@@ -16,7 +16,7 @@ namespace Cinema.Services.Implementation
 
             await EnsureSeatsAvailableAndCleanStaleTicketsAsync(showtime.Id, request.SeatIds, now, cancellationToken: cancellationToken);
 
-            var bookingId = Guid.NewGuid();
+            var bookingId = Guid.CreateVersion7();
             var booking = new Booking
             {
                 Id = bookingId,
@@ -26,7 +26,7 @@ namespace Cinema.Services.Implementation
                 Status = BookingStatus.Pending,
                 Tickets = seats.Select(seat => new Ticket
                 {
-                    Id = Guid.NewGuid(),
+                    Id = Guid.CreateVersion7(),
                     BookingId = bookingId,
                     SeatId = seat.Id,
                     ShowtimeId = showtime.Id,
@@ -201,7 +201,7 @@ namespace Cinema.Services.Implementation
 
             var newTickets = seats.Select(seat => new Ticket
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 BookingId = booking.Id,
                 SeatId = seat.Id,
                 ShowtimeId = showtime.Id,

@@ -34,7 +34,7 @@ namespace Cinema.Tests.Services
 
             movie = new()
             {
-                Id = Guid.NewGuid(),
+                Id = Guid.CreateVersion7(),
                 AvgRating = 0,
                 DurationMinutes = 120,
                 Genres = Genre.Action | Genre.Animation | Genre.Crime,

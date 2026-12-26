@@ -52,8 +52,10 @@ namespace Cinema.Services.Implementation
                 .Select(u => (u.FirstName + " " + u.LastName).Trim())
                 .FirstOrDefaultAsync();
 
-            var model = new OtpMail(string.IsNullOrWhiteSpace(fullName) ? "User" : fullName,
-                otp, (int)Ttl.TotalMinutes);
+            var model = new OtpMail(
+                string.IsNullOrWhiteSpace(fullName) ? "User" : fullName,
+                otp,
+                (int)Ttl.TotalMinutes);
 
             if (isResetPassword)
                 await _emailService.SendResetPasswordAsync(targetEmail, "Cinema - Password Reset Code", model);
