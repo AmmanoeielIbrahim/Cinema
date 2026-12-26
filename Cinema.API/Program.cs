@@ -6,6 +6,7 @@ using Cinema.Persistence.Implementation;
 using Cinema.Services.Implementation;
 using Cinema.Services.Mappers;
 using Cinema.ServicesAbstraction.Abstractions;
+using Cinema.ServicesAbstraction.Abstractions.Email;
 using Cinema.Shared.Setting;
 using Cinema.Shared.Validators.User;
 using FluentValidation;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Resend;
 using Scalar.AspNetCore;
 using System.Text;
 using System.Threading.RateLimiting;
@@ -30,6 +32,7 @@ namespace Cinema.API
 
             builder.Services.AddControllers();
             builder.Services.AddOpenApi();
+            builder.Services.AddMemoryCache();
             builder.Services.AddDbContext<ApplicationDbContext>(e =>
             e.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
             builder.Services.AddHangfire(config =>
@@ -48,11 +51,12 @@ namespace Cinema.API
 
                 options.User.RequireUniqueEmail = true;
                 options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(20);
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(30);
                 options.Lockout.AllowedForNewUsers = true;
             }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
             builder.Services.Configure<JWT>(builder.Configuration.GetSection("JWT"));
             builder.Services.Configure<Admin>(builder.Configuration.GetSection("Admin"));
+            builder.Services.Configure<ResendMailing>(builder.Configuration.GetSection("Resend"));
             builder.Services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -89,6 +93,11 @@ namespace Cinema.API
                 });
             });
             builder.Services.AddAuthorization();
+            var apiKey = builder.Configuration["Resend:ApiKey"];
+            builder.Services.AddResend(options => { options.ApiToken = apiKey!; });
+            builder.Services.AddSingleton<IEmailTemplateService, HandlebarsTemplateService>();
+            builder.Services.AddScoped<IEmailService, ResendEmailService>();
+            builder.Services.AddScoped<IOtpService, OtpService>();
             builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
             builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
             builder.Services.AddScoped<IDashboardRepo, DashboardRepo>();

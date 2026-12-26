@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cinema - Your E-Ticket</title>
+</head>
+<body style="margin:0; padding:0; background-color:#0b0d14; font-family:'Segoe UI', Roboto, Arial, sans-serif; color:#e5e7eb;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0b0d14; padding:40px 16px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px; background-color:#141824; border:1px solid #252b3d; border-radius:16px; overflow:hidden; box-shadow:0 12px 36px rgba(0,0,0,0.45);">
+                    <!-- Top Accent Bar -->
+                    <tr>
+                        <td style="height:4px; background:linear-gradient(90deg,#f5b942 0%,#e50914 50%,#f5b942 100%); font-size:0; line-height:0;">&nbsp;</td>
+                    </tr>
+
+                    <!-- Header -->
+                    <tr>
+                        <td align="center" style="padding:32px 32px 20px 32px;">
+                            <div style="display:inline-block; padding:8px 16px; background-color:#152b20; border:1px solid #22543d; border-radius:999px; font-size:12px; font-weight:700; letter-spacing:1.5px; color:#4ade80; text-transform:uppercase;">
+                                &#10003; Booking Confirmed
+                            </div>
+                            <h1 style="margin:18px 0 8px 0; font-size:26px; font-weight:700; color:#ffffff; letter-spacing:-0.3px;">
+                                Grab Your Popcorn, {{FullName}}!
+                            </h1>
+                            <p style="margin:0; font-size:15px; color:#9ca3af; line-height:1.5;">
+                                Your seats are locked in. Show this e-ticket at the entrance.
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Ticket Card -->
+                    <tr>
+                        <td style="padding:0 28px 28px 28px;">
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#0f131f; border:1px solid #2e3650; border-radius:14px; overflow:hidden;">
+                                <!-- Movie Title Banner -->
+                                <tr>
+                                    <td style="padding:22px 24px 18px 24px; background-color:#1a2033;">
+                                        <p style="margin:0 0 6px 0; font-size:11px; font-weight:700; letter-spacing:2px; color:#f5b942; text-transform:uppercase;">
+                                            &#127916; Now Showing
+                                        </p>
+                                        <h2 style="margin:0; font-size:22px; font-weight:700; color:#ffffff;">
+                                            {{MovieTitle}}
+                                        </h2>
+                                    </td>
+                                </tr>
+
+                                <!-- Ticket Perforation Divider -->
+                                <tr>
+                                    <td style="padding:0; border-top:2px dashed #2e3650; font-size:0; line-height:0;">&nbsp;</td>
+                                </tr>
+
+                                <!-- Hall & Showtime Grid -->
+                                <tr>
+                                    <td style="padding:20px 24px 12px 24px;">
+                                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                                            <tr>
+                                                <td width="50%" valign="top" style="padding-bottom:14px;">
+                                                    <p style="margin:0 0 4px 0; font-size:11px; font-weight:700; letter-spacing:1.5px; color:#6b7280; text-transform:uppercase;">
+                                                        Hall
+                                                    </p>
+                                                    <p style="margin:0; font-size:15px; font-weight:600; color:#ffffff;">
+                                                        {{HallName}}
+                                                    </p>
+                                                </td>
+                                                <td width="50%" valign="top" style="padding-bottom:14px;">
+                                                    <p style="margin:0 0 4px 0; font-size:11px; font-weight:700; letter-spacing:1.5px; color:#6b7280; text-transform:uppercase;">
+                                                        Showtime
+                                                    </p>
+                                                    <p style="margin:0; font-size:15px; font-weight:600; color:#ffffff;">
+                                                        {{Showtime}}
+                                                    </p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+
+                                <!-- Seats -->
+                                <tr>
+                                    <td style="padding:0 24px 20px 24px;">
+                                        <p style="margin:0 0 8px 0; font-size:11px; font-weight:700; letter-spacing:1.5px; color:#6b7280; text-transform:uppercase;">
+                                            Seats
+                                        </p>
+                                        <div>
+                                            {{#each Seats}}
+                                            <span style="display:inline-block; margin:0 6px 6px 0; padding:6px 12px; background-color:#261f14; border:1px solid #f5b942; border-radius:8px; font-size:13px; font-weight:700; color:#f5b942;">{{this}}</span>
+                                            {{/each}}
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                <!-- Reference Footer -->
+                                <tr>
+                                    <td align="center" style="background-color:#161b2a; border-top:2px dashed #2e3650; padding:16px 24px;">
+                                        <p style="margin:0 0 4px 0; font-size:11px; font-weight:700; letter-spacing:1.5px; color:#6b7280; text-transform:uppercase;">
+                                            Booking Reference
+                                        </p>
+                                        <p style="margin:0; font-family:'Courier New', Courier, monospace; font-size:20px; font-weight:700; letter-spacing:3px; color:#f5b942;">
+                                            {{BookingReference}}
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td align="center" style="background-color:#0f131f; border-top:1px solid #252b3d; padding:18px 32px;">
+                            <p style="margin:0; font-size:12px; color:#6b7280;">
+                                Please arrive 15 minutes early &bull; &#169; Cinema
+                            </p>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
