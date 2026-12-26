@@ -31,6 +31,7 @@ namespace Cinema.Presentation.Controllers
             return Ok(result);
         }
 
+        [EnableRateLimiting("OtpPolicy")]
         [HttpPost("Register")]
         public async Task<ActionResult<ApiResponse<bool>>> Register(RegisterRequest request, CancellationToken cancellationToken)
         {
@@ -39,6 +40,7 @@ namespace Cinema.Presentation.Controllers
             return Ok(result);
         }
 
+        [EnableRateLimiting("OtpPolicy")]
         [HttpPost("ForgetPassword")]
         public async Task<ActionResult<ApiResponse<bool>>> ForgetPassword(ForgetPasswordRequest request, CancellationToken cancellationToken)
         {
@@ -63,6 +65,7 @@ namespace Cinema.Presentation.Controllers
             return Ok(result);
         }
 
+        [EnableRateLimiting("OtpPolicy")]
         [HttpPost("ResendOtp")]
         public async Task<ActionResult<ApiResponse<bool>>> ResendOtp(ResendOtpRequest request, CancellationToken cancellationToken)
         {

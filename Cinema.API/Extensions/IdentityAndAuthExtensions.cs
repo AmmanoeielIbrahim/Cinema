@@ -63,6 +63,19 @@ namespace Cinema.API.Extensions
                             AutoReplenishment = true
                         });
                 });
+
+                options.AddPolicy("OtpPolicy", httpContext =>
+                {
+                    var ip = httpContext.Connection.RemoteIpAddress;
+                    return RateLimitPartition.GetFixedWindowLimiter(ip?.ToString() ?? "unknown",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = 3,
+                            Window = TimeSpan.FromMinutes(15),
+                            QueueLimit = 0,
+                            AutoReplenishment = true
+                        });
+                });
             });
 
             services.AddAuthorization();

@@ -1,3 +1,4 @@
+using Cinema.API.Filters;
 using Cinema.ServicesAbstraction.Abstractions;
 using Hangfire;
 
@@ -18,7 +19,10 @@ namespace Cinema.API.Extensions
 
         public static WebApplication UseHangfireJobs(this WebApplication app)
         {
-            app.UseHangfireDashboard();
+            app.UseHangfireDashboard("/hangfire", new DashboardOptions
+            {
+                Authorization = [new HangfireAdminAuthorizationFilter(app.Environment)]
+            });
 
             RecurringJob.AddOrUpdate<ICleanupJobService>(
                 "cleanup-expired-bookings",

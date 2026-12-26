@@ -34,10 +34,10 @@ namespace Cinema.API
             app.UseHttpsRedirection();
             app.UseStaticFiles();
             app.UseMiddleware<GlobalExceptionMiddleware>();
-            app.UseHangfireJobs();
             app.UseRateLimiter();
             app.UseAuthentication();
             app.UseAuthorization();
+            app.UseHangfireJobs();
             app.MapControllers();
 
             app.Run();
