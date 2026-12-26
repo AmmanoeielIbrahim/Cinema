@@ -28,7 +28,7 @@ namespace Cinema.Services.Implementation
                     Id = Guid.NewGuid(),
                     BookingId = bookingId,
                     SeatId = seat.Id,
-                    ShowTimeId = showtime.Id,
+                    ShowtimeId = showtime.Id,
                     Price = showtime.Price
                 }).ToList()
             };
@@ -44,7 +44,7 @@ namespace Cinema.Services.Implementation
         public async Task<ApiResponse<BookingResponse>> GetBookingAsync(Guid userId, Guid bookingId)
         {
             var booking = await GetOwnedBookingAsync(userId, bookingId);
-            var showtimeId = booking.Tickets.FirstOrDefault()?.ShowTimeId;
+            var showtimeId = booking.Tickets.FirstOrDefault()?.ShowtimeId;
 
             if (showtimeId is null)
             {
@@ -118,7 +118,7 @@ namespace Cinema.Services.Implementation
                 Id = Guid.NewGuid(),
                 BookingId = booking.Id,
                 SeatId = seat.Id,
-                ShowTimeId = showtime.Id,
+                ShowtimeId = showtime.Id,
                 Price = showtime.Price
             }).ToList();
 

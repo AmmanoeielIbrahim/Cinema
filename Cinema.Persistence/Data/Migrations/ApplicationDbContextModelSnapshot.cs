@@ -153,8 +153,7 @@ namespace Cinema.Persistence.Data.Migrations
                         .HasColumnType("nvarchar(15)");
 
                     b.Property<string>("TransactionRef")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
@@ -272,7 +271,7 @@ namespace Cinema.Persistence.Data.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("decimal(8,2)");
+                        .HasColumnType("decimal(5,2)");
 
                     b.Property<DateTime>("StartTime")
                         .HasColumnType("datetime2");
@@ -302,7 +301,7 @@ namespace Cinema.Persistence.Data.Migrations
                     b.Property<Guid>("SeatId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ShowTimeId")
+                    b.Property<Guid>("ShowtimeId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("UsedAt")
@@ -314,7 +313,7 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasIndex("SeatId");
 
-                    b.HasIndex("ShowTimeId", "SeatId")
+                    b.HasIndex("ShowtimeId", "SeatId")
                         .IsUnique();
 
                     b.ToTable("Tickets");
@@ -636,7 +635,7 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasOne("Cinema.Core.Models.Showtime", "Showtime")
                         .WithMany("Tickets")
-                        .HasForeignKey("ShowTimeId")
+                        .HasForeignKey("ShowtimeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

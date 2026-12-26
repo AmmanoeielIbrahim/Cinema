@@ -8,7 +8,7 @@
             builder.HasOne(e => e.Seat).WithMany(seat => seat.Tickets).OnDelete(DeleteBehavior.Restrict);
             builder.HasOne(e => e.Showtime).WithMany(show => show.Tickets).OnDelete(DeleteBehavior.Restrict);
             builder.Property(e => e.Price).HasColumnType("decimal(8,2)");
-            builder.HasIndex(e => new { e.ShowTimeId, e.SeatId }).IsUnique();
+            builder.HasIndex(e => new { e.ShowtimeId, e.SeatId }).IsUnique();
         }
     }
 }

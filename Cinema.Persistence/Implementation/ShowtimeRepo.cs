@@ -14,7 +14,7 @@ namespace Cinema.Persistence.Implementation
             if (showtime == null) return new List<MapSeatsResponse>();
 
             var taken = await _dbContext.Tickets.AsNoTracking()
-                .Where(e => e.ShowTimeId == showtimeId && (e.Booking.Status == BookingStatus.Completed ||
+                .Where(e => e.ShowtimeId == showtimeId && (e.Booking.Status == BookingStatus.Completed ||
                 (e.Booking.Status == BookingStatus.Pending && e.Booking.ExpiresAt > now)))
                 .Select(e => new { e.SeatId, e.Booking.Status })
                 .ToDictionaryAsync(x => x.SeatId, x => x.Status);

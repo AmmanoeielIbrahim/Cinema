@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -36,7 +37,7 @@ namespace Cinema.Persistence.Data.Migrations
                     BirthDate = table.Column<DateOnly>(type: "date", nullable: false),
                     UserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
                     NormalizedUserName = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
-                    Email = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
+                    Email = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
                     NormalizedEmail = table.Column<string>(type: "nvarchar(256)", maxLength: 256, nullable: true),
                     EmailConfirmed = table.Column<bool>(type: "bit", nullable: false),
                     PasswordHash = table.Column<string>(type: "nvarchar(max)", nullable: true),
@@ -61,7 +62,8 @@ namespace Cinema.Persistence.Data.Migrations
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Name = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     Capacity = table.Column<int>(type: "int", nullable: false),
-                    Type = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false)
+                    Type = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false),
+                    IsActive = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -73,12 +75,13 @@ namespace Cinema.Persistence.Data.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Title = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    Title = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     DurationMinutes = table.Column<int>(type: "int", nullable: false),
                     Genres = table.Column<int>(type: "int", nullable: false),
                     AvgRating = table.Column<double>(type: "float", nullable: false),
-                    PosterUrl = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
-                    PromoUrl = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: true),
+                    RatingsCount = table.Column<int>(type: "int", nullable: false),
+                    PosterUrl = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    PromoUrl = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
                     IsActive = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
@@ -260,7 +263,7 @@ namespace Cinema.Persistence.Data.Migrations
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     Rating = table.Column<int>(type: "int", nullable: false),
-                    Comment = table.Column<string>(type: "nvarchar(300)", maxLength: 300, nullable: true),
+                    Comment = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
                     MovieId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
@@ -300,13 +303,13 @@ namespace Cinema.Persistence.Data.Migrations
                         column: x => x.HallId,
                         principalTable: "Halls",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Showtimes_Movies_MovieId",
                         column: x => x.MovieId,
                         principalTable: "Movies",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -318,7 +321,7 @@ namespace Cinema.Persistence.Data.Migrations
                     Method = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false),
                     Provider = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false),
                     Status = table.Column<string>(type: "nvarchar(15)", maxLength: 15, nullable: false),
-                    TransactionRef = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    TransactionRef = table.Column<string>(type: "nvarchar(450)", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETUTCDATE()"),
                     PaidAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     BookingId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
@@ -331,7 +334,7 @@ namespace Cinema.Persistence.Data.Migrations
                         column: x => x.BookingId,
                         principalTable: "Bookings",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -339,10 +342,11 @@ namespace Cinema.Persistence.Data.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    Price = table.Column<decimal>(type: "decimal(6,2)", nullable: false),
+                    Price = table.Column<decimal>(type: "decimal(8,2)", nullable: false),
+                    UsedAt = table.Column<DateTime>(type: "datetime2", nullable: true),
                     BookingId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
                     SeatId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    ShowTimeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
+                    ShowtimeId = table.Column<Guid>(type: "uniqueidentifier", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -360,8 +364,8 @@ namespace Cinema.Persistence.Data.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_Tickets_Showtimes_ShowTimeId",
-                        column: x => x.ShowTimeId,
+                        name: "FK_Tickets_Showtimes_ShowtimeId",
+                        column: x => x.ShowtimeId,
                         principalTable: "Showtimes",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
@@ -417,6 +421,13 @@ namespace Cinema.Persistence.Data.Migrations
                 column: "BookingId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Payments_TransactionRef",
+                table: "Payments",
+                column: "TransactionRef",
+                unique: true,
+                filter: "[TransactionRef] IS NOT NULL");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_RefreshTokens_Token",
                 table: "RefreshTokens",
                 column: "Token",
@@ -434,19 +445,22 @@ namespace Cinema.Persistence.Data.Migrations
                 column: "MovieId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Reviews_UserId",
+                name: "IX_Reviews_UserId_MovieId",
                 table: "Reviews",
-                column: "UserId");
+                columns: new[] { "UserId", "MovieId" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Seats_HallId",
+                name: "IX_Seats_HallId_RowLabel_SeatNumber",
                 table: "Seats",
-                column: "HallId");
+                columns: new[] { "HallId", "RowLabel", "SeatNumber" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Showtimes_HallId",
+                name: "IX_Showtimes_HallId_StartTime",
                 table: "Showtimes",
-                column: "HallId");
+                columns: new[] { "HallId", "StartTime" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Showtimes_MovieId",
@@ -464,9 +478,9 @@ namespace Cinema.Persistence.Data.Migrations
                 column: "SeatId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Tickets_ShowTimeId_SeatId",
+                name: "IX_Tickets_ShowtimeId_SeatId",
                 table: "Tickets",
-                columns: new[] { "ShowTimeId", "SeatId" },
+                columns: new[] { "ShowtimeId", "SeatId" },
                 unique: true);
         }
 
