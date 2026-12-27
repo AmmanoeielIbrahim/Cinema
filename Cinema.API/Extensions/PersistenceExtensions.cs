@@ -18,6 +18,7 @@ namespace Cinema.API.Extensions
             services.AddScoped<IDashboardRepo, DashboardRepo>();
             services.AddScoped<IReviewRepo, ReviewRepo>();
             services.AddScoped<IShowtimeRepo, ShowtimeRepo>();
+            services.AddScoped<ITicketRepo, TicketRepo>();
             services.AddScoped<DataSeeding>();
 
             return services;

@@ -381,7 +381,7 @@ namespace Cinema.Services.Implementation
                 showtime.Hall?.Name ?? "Hall",
                 showtime.StartTime.ToString("ddd, dd MMM yyyy - hh:mm tt"),
                 seats,
-                booking.Id.ToString("N")[..8].ToUpperInvariant());
+                booking.Id.ToString());
 
             await _emailService.SendTicketsAsync(targetEmail, "Cinema - Your E-Ticket", mail);
         }
