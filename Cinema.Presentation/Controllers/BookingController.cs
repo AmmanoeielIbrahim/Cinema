@@ -5,7 +5,8 @@ namespace Cinema.Presentation.Controllers
     [Authorize]
     public class BookingController(
         IBookingServices _bookingServices,
-        IValidator<BookingRequest> _bookingValidator) : ApiController
+        IValidator<BookingRequest> _bookingValidator,
+        IValidator<UpdateBookingRequest> _updateBookingValidator) : ApiController
     {
         [HttpPost]
         public async Task<ActionResult<ApiResponse<BookingResponse>>> CreateBooking(BookingRequest request, CancellationToken cancellationToken)
@@ -41,9 +42,9 @@ namespace Cinema.Presentation.Controllers
         }
 
         [HttpPut("{id:guid}")]
-        public async Task<ActionResult<ApiResponse<BookingResponse>>> UpdateBooking(Guid id, BookingRequest request, CancellationToken cancellationToken)
+        public async Task<ActionResult<ApiResponse<BookingResponse>>> UpdateBooking(Guid id, UpdateBookingRequest request, CancellationToken cancellationToken)
         {
-            CheckValidator(_bookingValidator, request);
+            CheckValidator(_updateBookingValidator, request);
             var userId = GetCurrentUserId();
             var result = await _bookingServices.UpdateBookingAsync(userId, id, request, cancellationToken);
             return Ok(result);

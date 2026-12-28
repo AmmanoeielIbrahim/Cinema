@@ -14,7 +14,7 @@ namespace Cinema.ServicesAbstraction.Abstractions
 
         Task<ApiResponse<bool>> DeleteBookingAsync(Guid userId, Guid bookingId, CancellationToken cancellationToken = default);
 
-        Task<ApiResponse<BookingResponse>> UpdateBookingAsync(Guid userId, Guid bookingId, BookingRequest request, CancellationToken cancellationToken = default);
+        Task<ApiResponse<BookingResponse>> UpdateBookingAsync(Guid userId, Guid bookingId, UpdateBookingRequest request, CancellationToken cancellationToken = default);
 
         Task<ApiResponse<bool>> CancelBookingAsync(Guid userId, Guid bookingId, CancellationToken cancellationToken = default);
 

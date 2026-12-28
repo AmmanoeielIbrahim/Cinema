@@ -203,7 +203,7 @@ namespace Cinema.Services.Implementation
             return ApiResponse<bool>.Success(true, "Booking deleted successfully.");
         }
 
-        public async Task<ApiResponse<BookingResponse>> UpdateBookingAsync(Guid userId, Guid bookingId, BookingRequest request, CancellationToken cancellationToken = default)
+        public async Task<ApiResponse<BookingResponse>> UpdateBookingAsync(Guid userId, Guid bookingId, UpdateBookingRequest request, CancellationToken cancellationToken = default)
         {
             var now = DateTime.UtcNow;
             var booking = await GetOwnedBookingAsync(userId, bookingId, withTracking: true, cancellationToken);
@@ -214,7 +214,10 @@ namespace Cinema.Services.Implementation
             if (booking.Payments.Any(p => p.Status == PaymentStatus.Pending))
                 throw new BadRequestException("Cannot update a booking with a pending payment.");
 
-            var showtime = await GetValidShowtimeAsync(request.ShowtimeId, now, cancellationToken);
+            var currentShowtimeId = booking.Tickets.FirstOrDefault()?.ShowtimeId
+                ?? throw new BadRequestException("Booking has no tickets.");
+
+            var showtime = await GetValidShowtimeAsync(currentShowtimeId, now, cancellationToken);
             var seats = await GetValidSeatsAsync(showtime.HallId, request.SeatIds, cancellationToken);
 
             await EnsureSeatsAvailableAndCleanStaleTicketsAsync(showtime.Id, request.SeatIds, now, excludeBookingId: bookingId, cancellationToken: cancellationToken);
