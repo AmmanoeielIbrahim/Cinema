@@ -20,6 +20,7 @@ namespace Cinema.API.Extensions
             services.AddScoped<IShowtimeRepo, ShowtimeRepo>();
             services.AddScoped<ITicketRepo, TicketRepo>();
             services.AddScoped<DataSeeding>();
+            services.AddScoped<BogusDataSeeder>();
 
             return services;
         }

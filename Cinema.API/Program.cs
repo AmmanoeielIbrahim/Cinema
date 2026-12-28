@@ -46,6 +46,12 @@ namespace Cinema.API
             {
                 var dataSeeding = scope.ServiceProvider.GetRequiredService<DataSeeding>();
                 await dataSeeding.Seeding();
+                // Seed fake data for testing
+                if (app.Environment.IsDevelopment())
+                {
+                    //var bogusSeeder = scope.ServiceProvider.GetRequiredService<BogusDataSeeder>();
+                    //await bogusSeeder.SeedAsync();
+                }
             }
 
             if (app.Environment.IsDevelopment())
