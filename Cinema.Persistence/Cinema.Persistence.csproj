@@ -20,4 +20,8 @@
 	  <ProjectReference Include="..\Cinema.Core\Cinema.Core.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Data\Migrations\" />
+	</ItemGroup>
+
 </Project>

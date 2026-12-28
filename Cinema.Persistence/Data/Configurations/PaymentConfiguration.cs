@@ -1,4 +1,4 @@
-﻿namespace Cinema.Persistence.Data.Configurations
+namespace Cinema.Persistence.Data.Configurations
 {
     internal class PaymentConfiguration : IEntityTypeConfiguration<Payment>
     {
@@ -12,6 +12,7 @@
             builder.HasOne(e => e.Booking).WithMany(booking => booking.Payments).OnDelete(DeleteBehavior.Restrict);
             builder.HasIndex(e => e.TransactionRef).IsUnique()
                 .HasFilter("[TransactionRef] IS NOT NULL");
+            builder.HasIndex(e => new { e.Status, e.PaidAt, e.CreatedAt });
         }
     }
 }

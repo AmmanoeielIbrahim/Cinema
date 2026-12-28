@@ -1,4 +1,4 @@
-﻿namespace Cinema.Persistence.Data.Configurations
+namespace Cinema.Persistence.Data.Configurations
 {
     internal class ReviewConfiguration : IEntityTypeConfiguration<Review>
     {
@@ -9,6 +9,7 @@
             builder.HasOne(e => e.User).WithMany(user => user.Reviews);
             builder.HasOne(e => e.Movie).WithMany(movie => movie.Reviews);
             builder.HasIndex(e => new { e.UserId, e.MovieId }).IsUnique();
+            builder.HasIndex(e => new { e.MovieId, e.Rating, e.CreatedAt });
         }
     }
 }

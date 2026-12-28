@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Cinema.Persistence.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261225225953_IntialMigration")]
-    partial class IntialMigration
+    [Migration("20261228130322_FinalMigration")]
+    partial class FinalMigration
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -49,7 +49,11 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("CreatedAt", "Status");
+
+                    b.HasIndex("Status", "ExpiresAt");
+
+                    b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("Bookings");
                 });
@@ -117,7 +121,12 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Movies");
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("Title")
+                        .IsUnique();
+
+                    b.ToTable("FakeDate");
                 });
 
             modelBuilder.Entity("Cinema.Core.Models.Payment", b =>
@@ -165,6 +174,8 @@ namespace Cinema.Persistence.Data.Migrations
                     b.HasIndex("TransactionRef")
                         .IsUnique()
                         .HasFilter("[TransactionRef] IS NOT NULL");
+
+                    b.HasIndex("Status", "PaidAt", "CreatedAt");
 
                     b.ToTable("Payments");
                 });
@@ -223,10 +234,10 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MovieId");
-
                     b.HasIndex("UserId", "MovieId")
                         .IsUnique();
+
+                    b.HasIndex("MovieId", "Rating", "CreatedAt");
 
                     b.ToTable("Reviews");
                 });
@@ -281,10 +292,12 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MovieId");
+                    b.HasIndex("StartTime");
 
                     b.HasIndex("HallId", "StartTime")
                         .IsUnique();
+
+                    b.HasIndex("MovieId", "StartTime");
 
                     b.ToTable("Showtimes");
                 });

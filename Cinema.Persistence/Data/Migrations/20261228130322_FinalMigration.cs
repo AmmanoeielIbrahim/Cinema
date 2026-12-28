@@ -1,11 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace Cinema.Persistence.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class IntialMigration : Migration
+    public partial class FinalMigration : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -70,7 +71,7 @@ namespace Cinema.Persistence.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Movies",
+                name: "FakeDate",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
@@ -279,7 +280,7 @@ namespace Cinema.Persistence.Data.Migrations
                     table.ForeignKey(
                         name: "FK_Reviews_Movies_MovieId",
                         column: x => x.MovieId,
-                        principalTable: "Movies",
+                        principalTable: "FakeDate",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
@@ -306,7 +307,7 @@ namespace Cinema.Persistence.Data.Migrations
                     table.ForeignKey(
                         name: "FK_Showtimes_Movies_MovieId",
                         column: x => x.MovieId,
-                        principalTable: "Movies",
+                        principalTable: "FakeDate",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
@@ -410,14 +411,40 @@ namespace Cinema.Persistence.Data.Migrations
                 filter: "[NormalizedUserName] IS NOT NULL");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Bookings_UserId",
+                name: "IX_Bookings_CreatedAt_Status",
                 table: "Bookings",
-                column: "UserId");
+                columns: new[] { "CreatedAt", "Status" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Bookings_Status_ExpiresAt",
+                table: "Bookings",
+                columns: new[] { "Status", "ExpiresAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Bookings_UserId_CreatedAt",
+                table: "Bookings",
+                columns: new[] { "UserId", "CreatedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Movies_IsActive",
+                table: "FakeDate",
+                column: "IsActive");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Movies_Title",
+                table: "FakeDate",
+                column: "Title",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Payments_BookingId",
                 table: "Payments",
                 column: "BookingId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Payments_Status_PaidAt_CreatedAt",
+                table: "Payments",
+                columns: new[] { "Status", "PaidAt", "CreatedAt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Payments_TransactionRef",
@@ -439,9 +466,9 @@ namespace Cinema.Persistence.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Reviews_MovieId",
+                name: "IX_Reviews_MovieId_Rating_CreatedAt",
                 table: "Reviews",
-                column: "MovieId");
+                columns: new[] { "MovieId", "Rating", "CreatedAt" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Reviews_UserId_MovieId",
@@ -462,9 +489,14 @@ namespace Cinema.Persistence.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Showtimes_MovieId",
+                name: "IX_Showtimes_MovieId_StartTime",
                 table: "Showtimes",
-                column: "MovieId");
+                columns: new[] { "MovieId", "StartTime" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Showtimes_StartTime",
+                table: "Showtimes",
+                column: "StartTime");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Tickets_BookingId",
@@ -532,7 +564,7 @@ namespace Cinema.Persistence.Data.Migrations
                 name: "Halls");
 
             migrationBuilder.DropTable(
-                name: "Movies");
+                name: "FakeDate");
         }
     }
 }

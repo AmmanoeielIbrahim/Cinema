@@ -1,4 +1,4 @@
-﻿namespace Cinema.Persistence.Data.Configurations
+namespace Cinema.Persistence.Data.Configurations
 {
     internal class ShowtimeConfiguration : IEntityTypeConfiguration<Showtime>
     {
@@ -8,6 +8,8 @@
             builder.HasOne(e => e.Hall).WithMany(hall => hall.Showtimes).OnDelete(DeleteBehavior.Restrict);
             builder.Property(e => e.Price).HasColumnType("decimal(5,2)");
             builder.HasIndex(e => new { e.HallId, e.StartTime }).IsUnique();
+            builder.HasIndex(e => e.StartTime);
+            builder.HasIndex(e => new { e.MovieId, e.StartTime });
         }
     }
 }

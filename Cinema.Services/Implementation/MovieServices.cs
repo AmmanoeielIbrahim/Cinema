@@ -1,5 +1,6 @@
 using Cinema.Shared.Dtos.Movie;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 
 namespace Cinema.Services.Implementation
 {
@@ -16,9 +17,25 @@ namespace Cinema.Services.Implementation
 
         public async Task<ApiResponse<MovieResponse>> CreateMovie(CreateMovieRequest request, CancellationToken cancellationToken = default)
         {
+            var normalizedTitle = request.Title.Trim();
+            var specification = new MovieByTitleSpecification(normalizedTitle);
+            var exists = await _unitOfWork.GetGenericRepo<Movie>().GetCountAsync(specification, cancellationToken) > 0;
+            if (exists)
+                throw new ConflictException($"A movie with the title '{normalizedTitle}' already exists.");
+
             Movie model = _mappers.ToEntity(request);
+            model.Title = normalizedTitle;
             await _unitOfWork.GetGenericRepo<Movie>().AddAsync(model, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                throw new ConflictException($"A movie with the title '{normalizedTitle}' already exists.");
+            }
+
             MovieResponse response = _mappers.ToDto(model);
             return ApiResponse<MovieResponse>.Success(response);
         }

@@ -38,7 +38,6 @@
         Epic = 1 << 26,
         Satire = 1 << 27,
         Suspense = 1 << 28,
-        Psychological = 1 << 29,
-        Heist = 1 << 30
+        Psychological = 1 << 29
     }
 }
