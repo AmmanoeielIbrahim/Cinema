@@ -2,10 +2,5 @@
 
 namespace Cinema.Shared.Dtos.Dashboard
 {
-    public record MovieDashboardResponse
-    {
-        public MovieResponse Movie { get; init; } = default!;
-        public int TicketsSold { get; init; }
-        public decimal TotalRevenue { get; init; }
-    }
+    public sealed record MovieDashboardResponse(MovieResponse Movie, int TicketsSold, decimal TotalRevenue);
 }

@@ -1,4 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.User
 {
-    public record RefreshTokenRequest(string RefreshToken);
+    public sealed record RefreshTokenRequest(string RefreshToken);
 }

@@ -1,4 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.Payment
 {
-    public record OrderResponse(int Id);
+    public sealed record OrderResponse(int Id);
 }

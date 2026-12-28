@@ -2,7 +2,7 @@ using Cinema.Shared.Enums;
 
 namespace Cinema.Shared.Dtos.Payment
 {
-    public record PaymentResponse(
+    public sealed record PaymentResponse(
         Guid Id,
         Guid BookingId,
         decimal Amount,

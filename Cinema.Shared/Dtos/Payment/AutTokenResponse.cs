@@ -1,4 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.Payment
 {
-    public record AutTokenResponse(string token);
+    public sealed record AutTokenResponse(string token);
 }

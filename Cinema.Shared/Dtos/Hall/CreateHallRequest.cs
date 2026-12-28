@@ -2,10 +2,5 @@
 
 namespace Cinema.Shared.Dtos.Hall
 {
-    public record CreateHallRequest
-    {
-        public string Name { get; init; } = string.Empty;
-        public int Capacity { get; init; }
-        public HallType Type { get; init; }
-    }
+    public sealed record CreateHallRequest(string Name, int Capacity, HallType Type);
 }

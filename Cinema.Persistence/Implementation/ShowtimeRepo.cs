@@ -24,17 +24,9 @@ namespace Cinema.Persistence.Implementation
                 .OrderBy(s => s.RowLabel).ThenBy(s => s.SeatNumber)
                 .ToListAsync(cancellationToken);
 
-            return seats.Select(s => new MapSeatsResponse
-            {
-                Seat = new SeatResponse
-                {
-                    Id = s.Id,
-                    RowLabel = s.RowLabel,
-                    SeatNumber = s.SeatNumber,
-                    Type = s.Type
-                },
-                IsAvailable = !taken.ContainsKey(s.Id)
-            }).ToList();
+            return seats.Select(s => new MapSeatsResponse(
+               !taken.ContainsKey(s.Id),
+               Seat: new SeatResponse(s.Id, s.RowLabel, s.SeatNumber, s.Type))).ToList();
         }
 
         public async Task<bool> ValidShowTime(Guid? id, Guid HallId, DateTime startTime, DateTime endTime, CancellationToken cancellationToken = default)

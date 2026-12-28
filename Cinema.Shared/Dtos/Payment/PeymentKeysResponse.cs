@@ -1,4 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.Payment
 {
-    public record PeymentKeysResponse(string token);
+    public sealed record PeymentKeysResponse(string token);
 }

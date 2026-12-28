@@ -2,7 +2,7 @@
 
 namespace Cinema.Shared.Dtos.Showtime
 {
-    public class ShowtimeFilter
+    public sealed class ShowtimeFilter()
     {
         public DateTime StartTime { get; set; } = DateTime.UtcNow;
         public decimal MaximumPrice { get; set; } = 999m;

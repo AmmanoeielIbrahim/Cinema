@@ -1,4 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.User
 {
-    public record ResendOtpRequest(string Email);
+    public sealed record ResendOtpRequest(string Email);
 }

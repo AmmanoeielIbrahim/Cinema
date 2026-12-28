@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace Cinema.Shared.Dtos.Payment
 {
-    public class PaymobTransaction
+    public sealed class PaymobTransaction
     {
         [JsonPropertyName("amount_cents")]
         public long AmountCents { get; set; }

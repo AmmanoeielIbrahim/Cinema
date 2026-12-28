@@ -2,7 +2,7 @@
 
 namespace Cinema.Shared.Dtos.Movie
 {
-    public record MovieFiltersRequest
+    public sealed record MovieFiltersRequest
     {
         public string? Name { get; set; }
         public int Min { get; set; } = 0;

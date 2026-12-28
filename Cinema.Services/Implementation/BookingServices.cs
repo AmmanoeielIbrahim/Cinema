@@ -75,13 +75,17 @@ namespace Cinema.Services.Implementation
 
             if (showtimeId is null)
             {
-                return ApiResponse<BookingResponse>.Success(new BookingResponse
-                {
-                    Id = booking.Id,
-                    CreatedAt = booking.CreatedAt,
-                    ExpiresAt = booking.ExpiresAt,
-                    Status = booking.Status
-                });
+                return ApiResponse<BookingResponse>.Success(new BookingResponse(
+                    booking.Id,
+                    Guid.Empty,
+                    string.Empty,
+                    string.Empty,
+                    default,
+                    booking.CreatedAt,
+                    booking.ExpiresAt,
+                    booking.Status,
+                    0m,
+                    []));
             }
 
             var showtime = await _unitOfWork.GetGenericRepo<Showtime>()
@@ -139,13 +143,17 @@ namespace Cinema.Services.Implementation
                 var showtimeId = booking.Tickets.FirstOrDefault()?.ShowtimeId;
                 if (showtimeId is null || !showtimeLookup.TryGetValue(showtimeId.Value, out var showtime))
                 {
-                    return new BookingResponse
-                    {
-                        Id = booking.Id,
-                        CreatedAt = booking.CreatedAt,
-                        ExpiresAt = booking.ExpiresAt,
-                        Status = booking.Status
-                    };
+                    return new BookingResponse(
+                        booking.Id,
+                        Guid.Empty,
+                        string.Empty,
+                        string.Empty,
+                        default,
+                        booking.CreatedAt,
+                        booking.ExpiresAt,
+                        booking.Status,
+                        0m,
+                        []);
                 }
 
                 var seats = hallSeatLookup.TryGetValue(showtime.HallId, out var hallSeats) ? hallSeats : [];
@@ -258,7 +266,7 @@ namespace Cinema.Services.Implementation
             return showtime;
         }
 
-        private async Task<List<Seat>> GetValidSeatsAsync(Guid hallId, ICollection<Guid> seatIds, CancellationToken cancellationToken)
+        private async Task<List<Seat>> GetValidSeatsAsync(Guid hallId, IReadOnlyCollection<Guid> seatIds, CancellationToken cancellationToken)
         {
             var specification = new SeatsByIdsAndHallSpecification(hallId, seatIds);
             var seats = (await _unitOfWork.GetGenericRepo<Seat>().GetAllAsync(specification, withTracking: false, cancellationToken)).ToList();
@@ -269,7 +277,7 @@ namespace Cinema.Services.Implementation
             return seats;
         }
 
-        private async Task EnsureSeatsAvailableAndCleanStaleTicketsAsync(Guid showtimeId, ICollection<Guid> seatIds,
+        private async Task EnsureSeatsAvailableAndCleanStaleTicketsAsync(Guid showtimeId, IReadOnlyCollection<Guid> seatIds,
             DateTime now, Guid? excludeBookingId = null, CancellationToken cancellationToken = default)
         {
             var specification = new TicketsByShowtimeAndSeatsSpecification(showtimeId, seatIds);
@@ -317,30 +325,27 @@ namespace Cinema.Services.Implementation
             var ticketResponses = booking.Tickets.Select(t =>
             {
                 seatLookup.TryGetValue(t.SeatId, out var seat);
-                return new TicketResponse
-                {
-                    Id = t.Id,
-                    SeatId = t.SeatId,
-                    RowLabel = seat?.RowLabel ?? string.Empty,
-                    SeatNumber = seat?.SeatNumber ?? 0,
-                    SeatType = seat?.Type ?? SeatType.Standard,
-                    Price = t.Price
-                };
+                return new TicketResponse(
+                    t.Id,
+                    t.SeatId,
+                    seat?.RowLabel ?? string.Empty,
+                    seat?.SeatNumber ?? 0,
+                    seat?.Type ?? SeatType.Standard,
+                    t.Price,
+                    t.UsedAt);
             }).OrderBy(t => t.RowLabel).ThenBy(t => t.SeatNumber).ToList();
 
-            return new BookingResponse
-            {
-                Id = booking.Id,
-                ShowtimeId = showtime.Id,
-                MovieTitle = showtime.Movie?.Title ?? string.Empty,
-                HallName = showtime.Hall?.Name ?? string.Empty,
-                ShowtimeStartTime = showtime.StartTime,
-                CreatedAt = booking.CreatedAt,
-                ExpiresAt = booking.ExpiresAt,
-                Status = booking.Status,
-                TotalPrice = ticketResponses.Sum(t => t.Price),
-                Tickets = ticketResponses
-            };
+            return new BookingResponse(
+                booking.Id,
+                showtime.Id,
+                showtime.Movie?.Title ?? string.Empty,
+                showtime.Hall?.Name ?? string.Empty,
+                showtime.StartTime,
+                booking.CreatedAt,
+                booking.ExpiresAt,
+                booking.Status,
+                ticketResponses.Sum(t => t.Price),
+                ticketResponses);
         }
 
         public async Task<ApiResponse<bool>> CancelBookingAsync(Guid userId, Guid bookingId, CancellationToken cancellationToken = default)

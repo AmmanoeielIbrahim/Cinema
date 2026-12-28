@@ -41,6 +41,7 @@ namespace Cinema.API.Extensions
             services.AddScoped<IBookingServices, BookingServices>();
             services.AddScoped<ITicketServices, TicketServices>();
             services.AddScoped<IReviewServices, ReviewServices>();
+            services.AddScoped<IDashboardServices, DashboardServices>();
             services.AddScoped<ICleanupJobService, CleanupJobService>();
 
             // Mappers

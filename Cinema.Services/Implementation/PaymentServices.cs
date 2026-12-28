@@ -192,15 +192,16 @@ namespace Cinema.Services.Implementation
             if (showtime.StartTime <= now)
                 throw new BadRequestException("Cannot book tickets for a showtime that has already started.");
 
+            var seatIds = request.SeatIds.ToList();
             var seats = (await _unitOfWork.GetGenericRepo<Seat>()
-                .GetAllAsync(new SeatsByIdsAndHallSpecification(showtime.HallId, request.SeatIds), withTracking: false, cancellationToken))
+                .GetAllAsync(new SeatsByIdsAndHallSpecification(showtime.HallId, seatIds), withTracking: false, cancellationToken))
                 .ToList();
 
-            if (seats.Count != request.SeatIds.Count)
+            if (seats.Count != seatIds.Count)
                 throw new BadRequestException("One or more selected seats are invalid or do not belong to this showtime's hall.");
 
             var existingTickets = (await _unitOfWork.GetGenericRepo<Ticket>()
-                .GetAllAsync(new TicketsByShowtimeAndSeatsSpecification(showtime.Id, request.SeatIds), withTracking: true, cancellationToken))
+                .GetAllAsync(new TicketsByShowtimeAndSeatsSpecification(showtime.Id, seatIds), withTracking: true, cancellationToken))
                 .ToList();
 
             var hasActiveConflict = existingTickets.Any(t => t.Booking.Status == BookingStatus.Completed ||

@@ -1,4 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.User
 {
-    public record UpdateProfileRequest(string FirstName, string LastName, DateOnly BirthDate);
+    public sealed record UpdateProfileRequest(string FirstName, string LastName, DateOnly BirthDate);
 }

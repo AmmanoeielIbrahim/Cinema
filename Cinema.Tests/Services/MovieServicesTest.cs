@@ -83,12 +83,7 @@ namespace Cinema.Tests.Services
             _movieRepo.Setup(e => e.GetByIdAsync(movie.Id, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(movie);
 
-            var updateMovie = new UpdateMovieRequest
-            {
-                DurationMinutes = 130,
-                Genres = Genre.Action,
-                Title = "End Game"
-            };
+            var updateMovie = new UpdateMovieRequest("End Game", 130, Genre.Action, null);
 
             var result = await _services.UpdateMovie(movie.Id, updateMovie);
 
