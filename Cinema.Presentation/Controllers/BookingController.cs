@@ -56,5 +56,21 @@ namespace Cinema.Presentation.Controllers
             var result = await _bookingServices.DeleteBookingAsync(userId, id, cancellationToken);
             return Ok(result);
         }
+
+        [HttpPost("{id:guid}/cancel")]
+        public async Task<ActionResult<ApiResponse<bool>>> CancelBooking(Guid id, CancellationToken cancellationToken)
+        {
+            var userId = GetCurrentUserId();
+            var result = await _bookingServices.CancelBookingAsync(userId, id, cancellationToken);
+            return Ok(result);
+        }
+
+        [Authorize(Roles = "Admin,Cashier")]
+        [HttpPost("refund")]
+        public async Task<ActionResult<ApiResponse<RefundResponse>>> RefundBooking(RefundRequest request, CancellationToken cancellationToken)
+        {
+            var result = await _bookingServices.RefundAsync(request, cancellationToken);
+            return Ok(result);
+        }
     }
 }

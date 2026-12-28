@@ -19,7 +19,7 @@ namespace Cinema.Presentation.Controllers
             return Ok(result);
         }
 
-        [Authorize(Roles = "Admin")]
+        [Authorize(Roles = "Admin,Cashier")]
         [HttpPost("cashier/walk-in")]
         public async Task<ActionResult<ApiResponse<PaymentResponse>>> CreateCashierWalkInPayment(
             CashierWalkInRequest request,

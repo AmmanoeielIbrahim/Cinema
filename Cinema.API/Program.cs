@@ -1,5 +1,6 @@
 using Cinema.API.Extensions;
 using Cinema.Persistence.Data;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
 
 namespace Cinema.API
@@ -11,7 +12,29 @@ namespace Cinema.API
             var builder = WebApplication.CreateBuilder(args);
 
             builder.Services.AddControllers();
-            builder.Services.AddOpenApi();
+            builder.Services.AddOpenApi(options =>
+            {
+                options.AddDocumentTransformer((document, context, cancellationToken) =>
+                {
+                    document.Components ??= new OpenApiComponents();
+                    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                    document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                    {
+                        Type = SecuritySchemeType.Http,
+                        Scheme = "bearer",
+                        BearerFormat = "JWT",
+                        Description = "Enter your JWT token"
+                    };
+
+                    document.Security ??= [];
+                    document.Security.Add(new OpenApiSecurityRequirement
+                    {
+                        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                    });
+
+                    return Task.CompletedTask;
+                });
+            });
             builder.Services.AddPersistence(builder.Configuration);
             builder.Services.AddHangfireServices(builder.Configuration);
             builder.Services.AddIdentityAndAuth(builder.Configuration);
@@ -28,7 +51,11 @@ namespace Cinema.API
             if (app.Environment.IsDevelopment())
             {
                 app.MapOpenApi();
-                app.MapScalarApiReference();
+                app.MapScalarApiReference(options =>
+                {
+                    options.AddPreferredSecuritySchemes("Bearer")
+                           .EnablePersistentAuthentication();
+                });
             }
 
             app.UseHttpsRedirection();

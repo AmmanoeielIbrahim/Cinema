@@ -60,5 +60,22 @@ namespace Cinema.Services.Implementation
             };
             await SendEmailAsync(to, subject, body, attachments, cancellationToken);
         }
+
+        public async Task SendRefundVoucherAsync(string to, string subject, RefundMail model, CancellationToken cancellationToken = default)
+        {
+            var body = await _templateService.RenderAsync("RefundVoucher", model, cancellationToken);
+            var qrBytes = GenerateQrCodePng(model.RefundCode);
+            var attachments = new List<EmailAttachment>
+            {
+                new()
+                {
+                    Filename = "refund-qr.png",
+                    ContentType = "image/png",
+                    ContentId = "refund-qr",
+                    Content = qrBytes
+                }
+            };
+            await SendEmailAsync(to, subject, body, attachments, cancellationToken);
+        }
     }
 }

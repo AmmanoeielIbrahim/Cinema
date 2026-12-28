@@ -2,11 +2,11 @@ using Cinema.Shared.Dtos.Hall;
 
 namespace Cinema.Presentation.Controllers
 {
-    [Authorize(Roles = "Admin")]
     public class HallController(IHallServices _hallServices,
     IValidator<CreateHallRequest> _validatorCreateHall,
     IValidator<UpdateHallRequest> _validatorUpdateHall) : ApiController
     {
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<ActionResult<ApiResponse<HallResponse>>> CreateHall(CreateHallRequest request, CancellationToken cancellationToken)
         {
@@ -15,6 +15,7 @@ namespace Cinema.Presentation.Controllers
             return Ok(result);
         }
 
+        [Authorize]
         [HttpGet("{hallId}")]
         public async Task<ActionResult<ApiResponse<HallResponse>>> GetHall(Guid hallId, CancellationToken cancellationToken)
         {
@@ -22,6 +23,7 @@ namespace Cinema.Presentation.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<ActionResult<ApiResponse<PagenatedResult<HallResponse>>>> GetAllHalls(int? pageIndex, CancellationToken cancellationToken)
         {
@@ -29,6 +31,7 @@ namespace Cinema.Presentation.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{hallId}")]
         public async Task<ActionResult<ApiResponse<HallResponse>>> UpdateHall(Guid hallId, UpdateHallRequest request, CancellationToken cancellationToken)
         {
@@ -37,6 +40,7 @@ namespace Cinema.Presentation.Controllers
             return Ok(result);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{hallId}")]
         public async Task<ActionResult<ApiResponse<bool>>> DeleteHall(Guid hallId, CancellationToken cancellationToken)
         {

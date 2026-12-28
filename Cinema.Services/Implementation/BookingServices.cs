@@ -1,10 +1,28 @@
+using Cinema.ServicesAbstraction.Abstractions.Email;
 using Cinema.Shared.Dtos.Booking;
+using Cinema.Shared.Dtos.Mails;
 using Cinema.Shared.Enums;
+using Cinema.Shared.Setting;
+using Hangfire;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace Cinema.Services.Implementation
 {
-    public class BookingServices(IUnitOfWork _unitOfWork) : IBookingServices
+    public class BookingServices(
+        IUnitOfWork _unitOfWork,
+        IEmailService _emailService,
+        UserManager<User> _userManager,
+        IOptions<JWT> _jwtOptions,
+        IConfiguration _config,
+        IWebHostEnvironment _environment) : IBookingServices
     {
         private static readonly TimeSpan BookingHoldDuration = TimeSpan.FromMinutes(15);
 
@@ -323,6 +341,197 @@ namespace Cinema.Services.Implementation
                 TotalPrice = ticketResponses.Sum(t => t.Price),
                 Tickets = ticketResponses
             };
+        }
+
+        public async Task<ApiResponse<bool>> CancelBookingAsync(Guid userId, Guid bookingId, CancellationToken cancellationToken = default)
+        {
+            var booking = await GetOwnedBookingAsync(userId, bookingId, withTracking: true, cancellationToken);
+
+            if (booking.Status != BookingStatus.Completed)
+                throw new BadRequestException("Only completed bookings can be cancelled.");
+
+            if (booking.Tickets.Any(t => t.UsedAt is not null))
+                throw new BadRequestException("Cannot cancel a booking after tickets have been checked in.");
+
+            var showtimeId = booking.Tickets.FirstOrDefault()?.ShowtimeId
+                ?? throw new BadRequestException("Booking has no tickets.");
+
+            var showtime = await _unitOfWork.GetGenericRepo<Showtime>().GetByIdAsync(showtimeId, cancellationToken)
+                ?? throw new NotFoundException("Not found showtime with this ID.");
+
+            var originalAmount = booking.Payments.FirstOrDefault(p => p.Status == PaymentStatus.Success)?.Amount
+                ?? booking.Tickets.Sum(t => t.Price);
+
+            var (refundAmount, deductionPercent) = CalculateRefund(originalAmount, showtime.StartTime - DateTime.UtcNow);
+
+            booking.Status = BookingStatus.Cancelled;
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            var emailJobId = BackgroundJob.Enqueue<IBookingServices>(s => s.SendRefundQrEmailAsync(booking.Id, refundAmount, deductionPercent));
+            BackgroundJob.ContinueJobWith<IBookingServices>(emailJobId, s => s.DeleteCancelledBookingTicketsAsync(booking.Id));
+
+            return ApiResponse<bool>.Success(
+                true,
+                $"Booking cancelled ({deductionPercent}% fee applied). Refund amount: {refundAmount:0.00} EGP. Please visit the cashier with the QR code sent to your email.");
+        }
+
+        public async Task<ApiResponse<RefundResponse>> RefundAsync(RefundRequest request, CancellationToken cancellationToken = default)
+        {
+            if (!TryParseAndVerifyRefundCode(request.RefundCode, out var bookingId, out var deductionPercent, out var refundAmount))
+                throw new BadRequestException("Invalid refund QR code.");
+
+            var booking = await _unitOfWork.GetGenericRepo<Booking>()
+                .GetByIdAsync(new BookingWithDetailsSpecification(bookingId), withTracking: true, cancellationToken)
+                ?? throw new NotFoundException("Not found booking with this ID.");
+
+            if (booking.Status == BookingStatus.Refunded)
+                throw new BadRequestException("This booking has already been refunded.");
+
+            if (booking.Status != BookingStatus.Cancelled)
+                throw new BadRequestException($"Only cancelled bookings can be refunded. Current status: {booking.Status}.");
+
+            var originalAmount = booking.Payments.FirstOrDefault(p => p.Status == PaymentStatus.Success)?.Amount
+                ?? booking.Tickets.Sum(t => t.Price);
+
+            var refundedAt = DateTimeOffset.UtcNow;
+            booking.Status = BookingStatus.Refunded;
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return ApiResponse<RefundResponse>.Success(
+                new RefundResponse(booking.Id, originalAmount, deductionPercent, refundAmount, refundedAt),
+                "Cash refund processed successfully.");
+        }
+
+        public async Task SendRefundQrEmailAsync(Guid bookingId, decimal refundAmount, int deductionPercent)
+        {
+            var booking = await _unitOfWork.GetGenericRepo<Booking>()
+                .GetByIdAsync(new BookingWithDetailsSpecification(bookingId), withTracking: false);
+
+            if (booking is null || booking.Status != BookingStatus.Cancelled || booking.Tickets.Count == 0)
+                return;
+
+            var user = await _userManager.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.Id == booking.UserId);
+
+            var targetEmail = _environment.IsDevelopment() && !string.IsNullOrWhiteSpace(_config["Admin:Email"])
+                ? _config["Admin:Email"]!
+                : user?.Email;
+
+            if (string.IsNullOrWhiteSpace(targetEmail))
+                return;
+
+            var showtimeId = booking.Tickets.First().ShowtimeId;
+            var showtime = await _unitOfWork.GetGenericRepo<Showtime>()
+                .GetByIdAsync(new ShowtimeWithHallAndMovieSpecification(showtimeId), withTracking: false);
+
+            if (showtime is null)
+                return;
+
+            var seatIds = booking.Tickets.Select(t => t.SeatId).ToList();
+            var seats = (await _unitOfWork.GetGenericRepo<Seat>()
+                .GetAllAsync(new SeatsByIdsAndHallSpecification(showtime.HallId, seatIds), withTracking: false))
+                .OrderBy(s => s.RowLabel)
+                .ThenBy(s => s.SeatNumber)
+                .Select(s => $"{s.RowLabel}{s.SeatNumber}")
+                .ToList();
+
+            var originalAmount = booking.Payments.FirstOrDefault(p => p.Status == PaymentStatus.Success)?.Amount
+                ?? booking.Tickets.Sum(t => t.Price);
+
+            var fullName = $"{user?.FirstName} {user?.LastName}".Trim();
+            var mail = new RefundMail(
+                string.IsNullOrWhiteSpace(fullName) ? "Guest" : fullName,
+                showtime.Movie?.Title ?? "Movie",
+                showtime.Hall?.Name ?? "Hall",
+                showtime.StartTime.ToString("ddd, dd MMM yyyy - hh:mm tt"),
+                seats,
+                originalAmount,
+                deductionPercent,
+                refundAmount,
+                GenerateRefundCode(booking.Id, deductionPercent, refundAmount));
+
+            await _emailService.SendRefundVoucherAsync(targetEmail, "Cinema - Your Refund QR Code", mail);
+        }
+
+        public async Task DeleteCancelledBookingTicketsAsync(Guid bookingId)
+        {
+            var booking = await _unitOfWork.GetGenericRepo<Booking>()
+                .GetByIdAsync(new BookingWithDetailsSpecification(bookingId), withTracking: true);
+
+            if (booking is null || booking.Status is not (BookingStatus.Cancelled or BookingStatus.Refunded))
+                return;
+
+            if (booking.Tickets.Count == 0)
+                return;
+
+            var ticketRepo = _unitOfWork.GetGenericRepo<Ticket>();
+            foreach (var ticket in booking.Tickets.ToList())
+                ticketRepo.Delete(ticket);
+
+            await _unitOfWork.SaveChangesAsync();
+        }
+
+        private static (decimal RefundAmount, int DeductionPercent) CalculateRefund(decimal originalAmount, TimeSpan timeUntilShowtime)
+        {
+            var deductionPercent = timeUntilShowtime.TotalHours switch
+            {
+                >= 12 => 5,
+                >= 6 => 30,
+                >= 1 => 50,
+                _ => throw new BadRequestException("Cannot cancel a booking less than 1 hour before the showtime.")
+            };
+
+            var refundAmount = Math.Round(originalAmount * (100 - deductionPercent) / 100m, 2, MidpointRounding.AwayFromZero);
+            return (refundAmount, deductionPercent);
+        }
+
+        private string GenerateRefundCode(Guid bookingId, int deductionPercent, decimal refundAmount)
+        {
+            var amountText = refundAmount.ToString("0.00", CultureInfo.InvariantCulture);
+            var signature = ComputeRefundSignature(bookingId, deductionPercent, amountText);
+            return $"REFUND:{bookingId:D}:{deductionPercent}:{amountText}:{Convert.ToHexString(signature)}";
+        }
+
+        private bool TryParseAndVerifyRefundCode(string refundCode, out Guid bookingId, out int deductionPercent, out decimal refundAmount)
+        {
+            bookingId = Guid.Empty;
+            deductionPercent = 0;
+            refundAmount = 0m;
+
+            if (string.IsNullOrWhiteSpace(refundCode))
+                return false;
+
+            var parts = refundCode.Trim().Split(':');
+            if (parts.Length != 5 || !string.Equals(parts[0], "REFUND", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (!Guid.TryParse(parts[1], out bookingId) ||
+                !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out deductionPercent) ||
+                !decimal.TryParse(parts[3], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out refundAmount))
+                return false;
+
+            try
+            {
+                var receivedSignature = Convert.FromHexString(parts[4]);
+                var expectedSignature = ComputeRefundSignature(bookingId, deductionPercent, parts[3]);
+                return CryptographicOperations.FixedTimeEquals(expectedSignature, receivedSignature);
+            }
+            catch (FormatException)
+            {
+                return false;
+            }
+        }
+
+        private byte[] ComputeRefundSignature(Guid bookingId, int deductionPercent, string amountText)
+        {
+            var secret = _jwtOptions.Value.SecretKey;
+            if (string.IsNullOrWhiteSpace(secret))
+                throw new InvalidOperationException("JWT:SecretKey configuration is missing.");
+
+            var payload = Encoding.UTF8.GetBytes($"refund:{bookingId:D}:{deductionPercent}:{amountText}");
+            var hash = HMACSHA256.HashData(Encoding.UTF8.GetBytes(secret), payload);
+            return hash[..16];
         }
     }
 }
