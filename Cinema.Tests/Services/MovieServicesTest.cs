@@ -7,6 +7,7 @@ using Cinema.ServicesAbstraction.Abstractions;
 using Cinema.ServicesAbstraction.Exceptions;
 using Cinema.Shared.Dtos.Movie;
 using Cinema.Shared.Enums;
+using Microsoft.Extensions.Caching.Distributed;
 using Moq;
 
 namespace Cinema.Tests.Services
@@ -16,6 +17,7 @@ namespace Cinema.Tests.Services
         private readonly Mock<IUnitOfWork> _unitOfWork;
         private readonly Mock<IGenericRepo<Movie>> _movieRepo;
         private readonly Mock<IFileServices> _fileService;
+        private readonly Mock<IDistributedCache> _cache;
         private readonly MovieMappers _movieMappers;
         private readonly MovieServices _services;
         private readonly Movie movie;
@@ -24,13 +26,14 @@ namespace Cinema.Tests.Services
         {
             _unitOfWork = new();
             _fileService = new();
+            _cache = new();
             _movieMappers = new();
             _movieRepo = new();
 
             _unitOfWork.Setup(e => e.GetGenericRepo<Movie>()).
                 Returns(_movieRepo.Object);
 
-            _services = new MovieServices(_unitOfWork.Object, _fileService.Object, _movieMappers);
+            _services = new MovieServices(_unitOfWork.Object, _fileService.Object, _movieMappers, _cache.Object);
 
             movie = new()
             {

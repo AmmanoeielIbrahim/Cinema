@@ -14,6 +14,11 @@ namespace Cinema.API.Extensions
         public static IServiceCollection AddApplicationServices(this IServiceCollection services, IConfiguration configuration)
         {
             services.AddMemoryCache();
+            services.AddStackExchangeRedisCache(options =>
+            {
+                options.Configuration = configuration.GetConnectionString("Redis");
+                options.InstanceName = "Cinema:";
+            });
 
             // Options
             services.Configure<JWT>(configuration.GetSection("JWT"));

@@ -1,12 +1,35 @@
 using Cinema.Shared.Dtos.Movie;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Distributed;
+using System.Text.Json;
 
 namespace Cinema.Services.Implementation
 {
     public class MovieServices(IUnitOfWork _unitOfWork, IFileServices _fileServices,
-        MovieMappers _mappers) : IMovieServices
+        MovieMappers _mappers, IDistributedCache _cache) : IMovieServices
     {
+        private const string MoviesCacheVersionKey = "movies:version";
+
+        private static readonly DistributedCacheEntryOptions Options = new()
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(1)
+        };
+
+        private async Task<string> GetMoviesCacheVersionAsync(CancellationToken cancellationToken)
+        {
+            var version = await _cache.GetStringAsync(MoviesCacheVersionKey, cancellationToken);
+            if (!string.IsNullOrEmpty(version))
+                return version;
+
+            version = Guid.NewGuid().ToString("N");
+            await _cache.SetStringAsync(MoviesCacheVersionKey, version, cancellationToken);
+            return version;
+        }
+
+        private Task ChangeMoviesCacheVersionAsync(CancellationToken cancellationToken)
+            => _cache.SetStringAsync(MoviesCacheVersionKey, Guid.NewGuid().ToString("N"), cancellationToken);
+
         private async Task<Movie> FindMovie(Guid movieId, CancellationToken cancellationToken)
         {
             Movie? movie = await _unitOfWork.GetGenericRepo<Movie>().GetByIdAsync(movieId, cancellationToken);
@@ -36,6 +59,7 @@ namespace Cinema.Services.Implementation
                 throw new ConflictException($"A movie with the title '{normalizedTitle}' already exists.");
             }
 
+            await ChangeMoviesCacheVersionAsync(cancellationToken);
             MovieResponse response = _mappers.ToDto(model);
             return ApiResponse<MovieResponse>.Success(response);
         }
@@ -51,6 +75,7 @@ namespace Cinema.Services.Implementation
 
             movie.IsActive = false;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await ChangeMoviesCacheVersionAsync(cancellationToken);
             return ApiResponse<bool>.Success(true);
         }
 
@@ -63,6 +88,7 @@ namespace Cinema.Services.Implementation
             var oldPosterUrl = movie.PosterUrl;
             movie.PosterUrl = null;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await ChangeMoviesCacheVersionAsync(cancellationToken);
 
             _fileServices.DeleteFile(oldPosterUrl);
             return ApiResponse<bool>.Success(true, "Poster removed successfully.");
@@ -88,6 +114,7 @@ namespace Cinema.Services.Implementation
             movie.PromoUrl = string.IsNullOrWhiteSpace(request.PromoUrl) ? null : request.PromoUrl;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await ChangeMoviesCacheVersionAsync(cancellationToken);
 
             var response = _mappers.ToDto(movie);
             return ApiResponse<MovieResponse>.Success(response);
@@ -101,6 +128,7 @@ namespace Cinema.Services.Implementation
             var oldPosterUrl = movie.PosterUrl;
             movie.PosterUrl = relativePath;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await ChangeMoviesCacheVersionAsync(cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(oldPosterUrl))
                 _fileServices.DeleteFile(oldPosterUrl);
@@ -110,7 +138,18 @@ namespace Cinema.Services.Implementation
 
         public async Task<ApiResponse<PagenatedResult<MovieResponse>>> GetAllMovies(MovieFiltersRequest request, CancellationToken cancellationToken = default)
         {
-            if (request.PageIndex == 0) request.PageIndex = 1;
+            if (request.PageIndex < 1) request.PageIndex = 1;
+
+            var version = await GetMoviesCacheVersionAsync(cancellationToken);
+            var cacheKey = $"movies:all:{version}:{request.Name?.Trim().ToLowerInvariant()}:{request.Min}:{request.Max}:{(int)request.Genres}:{request.AvgRating}:{request.PageIndex}";
+
+            var cached = await _cache.GetStringAsync(cacheKey, cancellationToken);
+            if (!string.IsNullOrEmpty(cached))
+            {
+                var cachedResult = JsonSerializer.Deserialize<ApiResponse<PagenatedResult<MovieResponse>>>(cached);
+                if (cachedResult is not null)
+                    return cachedResult;
+            }
 
             var specification = new MovieFiltersSpecification(request, request.PageIndex);
             var movies = await _unitOfWork.GetGenericRepo<Movie>().GetAllAsync(specification, cancellationToken: cancellationToken);
@@ -118,7 +157,10 @@ namespace Cinema.Services.Implementation
 
             var specificationCount = new MovieFiltersSpecification(request);
             var moviesCount = await _unitOfWork.GetGenericRepo<Movie>().GetCountAsync(specificationCount, cancellationToken);
-            return PagenatedResult<MovieResponse>.Success(request.PageIndex, specification.Take, moviesCount, dtos);
+            var result = PagenatedResult<MovieResponse>.Success(request.PageIndex, specification.Take, moviesCount, dtos);
+
+            await _cache.SetStringAsync(cacheKey, JsonSerializer.Serialize(result), Options, cancellationToken);
+            return result;
         }
     }
 }

@@ -1,16 +1,40 @@
 using Cinema.Shared.Dtos.Seat;
 using Cinema.Shared.Dtos.Showtime;
+using Microsoft.Extensions.Caching.Distributed;
+using System.Text.Json;
 
 namespace Cinema.Services.Implementation
 {
     public class ShowtimeServices(IUnitOfWork _unitOfWork, ShowtimeMappers _showtimeMappers,
-        IShowtimeRepo _showtimeRepo) : IShowtimeServices
+        IShowtimeRepo _showtimeRepo, IDistributedCache _cache) : IShowtimeServices
     {
+        private const string ShowtimesCacheVersionKey = "showtime:version";
+
+        private static readonly DistributedCacheEntryOptions Options = new()
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10)
+        };
+
+        private async Task<string> GetShowtimesCacheVersionAsync(CancellationToken cancellationToken)
+        {
+            var version = await _cache.GetStringAsync(ShowtimesCacheVersionKey, cancellationToken);
+            if (!string.IsNullOrEmpty(version))
+                return version;
+
+            version = Guid.NewGuid().ToString("N");
+            await _cache.SetStringAsync(ShowtimesCacheVersionKey, version, cancellationToken);
+            return version;
+        }
+
+        private Task ChangeShowtimeCacheVersionAsync(CancellationToken cancellationToken)
+            => _cache.SetStringAsync(ShowtimesCacheVersionKey, Guid.NewGuid().ToString("N"), cancellationToken);
+
         public async Task<ApiResponse<ShowtimeResponse>> CreateShowtimesAsync(CreateShowtimeRequest request, CancellationToken cancellationToken = default)
         {
             var hall = await _unitOfWork.GetGenericRepo<Hall>().GetByIdAsync(request.HallId, cancellationToken);
             if (hall is null || !hall.IsActive)
                 throw new NotFoundException($"Not Found Hall with this ID");
+
             var movie = await _unitOfWork.GetGenericRepo<Movie>().GetByIdAsync(request.MovieId, cancellationToken);
             if (movie is null || !movie.IsActive)
                 throw new NotFoundException($"Not Found Movie with this ID");
@@ -22,7 +46,7 @@ namespace Cinema.Services.Implementation
             Showtime showtime = _showtimeMappers.ToEntity(request);
             await _unitOfWork.GetGenericRepo<Showtime>().AddAsync(showtime, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-
+            await ChangeShowtimeCacheVersionAsync(cancellationToken);
             showtime.Movie = movie;
             showtime.Hall = hall;
 
@@ -39,6 +63,7 @@ namespace Cinema.Services.Implementation
 
             _unitOfWork.GetGenericRepo<Showtime>().Delete(showtime);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await ChangeShowtimeCacheVersionAsync(cancellationToken);
             return ApiResponse<bool>.Success(true);
         }
 
@@ -62,6 +87,17 @@ namespace Cinema.Services.Implementation
         {
             if (filter.PageIndex == null || filter.PageIndex <= 0) filter.PageIndex = 1;
 
+            var version = await GetShowtimesCacheVersionAsync(cancellationToken);
+            var cacheKey = $"showtime:all:{version}:{filter.MovieName?.Trim().ToLowerInvariant()}:{filter.MaximumPrice}:{filter.PageIndex}:{filter.StartTime:yyyy-MM-ddTHH:mm}:{(int)(filter.HallType ?? 0)}:{(int)(filter.MovieTypes ?? 0)}";
+
+            var cached = await _cache.GetStringAsync(cacheKey, cancellationToken);
+            if (!string.IsNullOrEmpty(cached))
+            {
+                var cachedResult = JsonSerializer.Deserialize<ApiResponse<PagenatedResult<ShowtimeResponse>>>(cached);
+                if (cachedResult is not null)
+                    return cachedResult;
+            }
+
             var specification = new ShowtimeFiltersSpecification(filter, filter.PageIndex.Value);
             var showtimes = await _unitOfWork.GetGenericRepo<Showtime>().GetAllAsync(specification, cancellationToken: cancellationToken);
             var dtos = _showtimeMappers.ToDtos(showtimes);
@@ -69,7 +105,10 @@ namespace Cinema.Services.Implementation
             var specificationForCount = new ShowtimeFiltersSpecification(filter);
             var totalCount = await _unitOfWork.GetGenericRepo<Showtime>().GetCountAsync(specificationForCount, cancellationToken);
 
-            return PagenatedResult<ShowtimeResponse>.Success(filter.PageIndex.Value, specification.Take, totalCount, dtos);
+            var result = PagenatedResult<ShowtimeResponse>.Success(filter.PageIndex.Value, specification.Take, totalCount, dtos);
+            await _cache.SetStringAsync(cacheKey, JsonSerializer.Serialize(result), Options, cancellationToken);
+
+            return result;
         }
 
         public async Task<ApiResponse<ShowtimeResponse>> UpdateShowtimeAsync(Guid showtimeId, UpdateShowtimeRequest request, CancellationToken cancellationToken = default)
@@ -96,6 +135,7 @@ namespace Cinema.Services.Implementation
             showtime.StartTime = request.StartTime;
             showtime.Hall = hall;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await ChangeShowtimeCacheVersionAsync(cancellationToken);
 
             return ApiResponse<ShowtimeResponse>.Success(_showtimeMappers.ToDto(showtime));
         }
