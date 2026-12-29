@@ -141,7 +141,7 @@ namespace Cinema.Services.Implementation
             if (request.PageIndex < 1) request.PageIndex = 1;
 
             var version = await GetMoviesCacheVersionAsync(cancellationToken);
-            var cacheKey = $"movies:all:{version}:{request.Name?.Trim().ToLowerInvariant()}:{request.Min}:{request.Max}:{(int)request.Genres}:{request.AvgRating}:{request.PageIndex}";
+            var cacheKey = $"movies:all::{version}::{request.Name?.Trim().ToLowerInvariant()}::{request.Min}::{request.Max}::{(int)request.Genres}::{request.AvgRating}::{request.PageIndex}";
 
             var cached = await _cache.GetStringAsync(cacheKey, cancellationToken);
             if (!string.IsNullOrEmpty(cached))

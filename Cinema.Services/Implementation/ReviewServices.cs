@@ -98,7 +98,7 @@ namespace Cinema.Services.Implementation
             if (pageIndex is null || pageIndex <= 0) pageIndex = 1;
 
             var version = await GetReviewsCacheVersionAsync(cancellationToken);
-            var cacheKey = $"reviews:all:{version}:{movieId:N}:{pageIndex}";
+            var cacheKey = $"reviews:all::{version}::{movieId:N}::{pageIndex}";
 
             var cached = await _cache.GetStringAsync(cacheKey, cancellationToken);
             if (!string.IsNullOrEmpty(cached))

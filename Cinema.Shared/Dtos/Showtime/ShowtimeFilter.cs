@@ -4,7 +4,7 @@ namespace Cinema.Shared.Dtos.Showtime
 {
     public sealed class ShowtimeFilter()
     {
-        public DateTime StartTime { get; set; } = DateTime.UtcNow;
+        public DateTime? StartTime { get; set; }
         public decimal MaximumPrice { get; set; } = 999m;
         public string MovieName { get; set; } = string.Empty;
         public HallType? HallType { get; set; }

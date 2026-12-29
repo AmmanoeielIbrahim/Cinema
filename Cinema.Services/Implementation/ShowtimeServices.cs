@@ -88,7 +88,7 @@ namespace Cinema.Services.Implementation
             if (filter.PageIndex == null || filter.PageIndex <= 0) filter.PageIndex = 1;
 
             var version = await GetShowtimesCacheVersionAsync(cancellationToken);
-            var cacheKey = $"showtime:all:{version}:{filter.MovieName?.Trim().ToLowerInvariant()}:{filter.MaximumPrice}:{filter.PageIndex}:{filter.StartTime:yyyy-MM-ddTHH:mm}:{(int)(filter.HallType ?? 0)}:{(int)(filter.MovieTypes ?? 0)}";
+            var cacheKey = $"showtime:all::{version}::{filter.MovieName?.Trim().ToLowerInvariant()}::{filter.MaximumPrice}::{filter.PageIndex}::{filter.StartTime?.ToString("yyyy-MM-ddTHH:mm")}::{(int)(filter.HallType ?? 0)}::{(int)(filter.MovieTypes ?? 0)}";
 
             var cached = await _cache.GetStringAsync(cacheKey, cancellationToken);
             if (!string.IsNullOrEmpty(cached))
