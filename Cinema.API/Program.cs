@@ -2,6 +2,7 @@ using Cinema.API.Extensions;
 using Cinema.Persistence.Data;
 using Microsoft.OpenApi;
 using Scalar.AspNetCore;
+using Serilog;
 
 namespace Cinema.API
 {
@@ -9,71 +10,92 @@ namespace Cinema.API
     {
         public static async Task Main(string[] args)
         {
-            var builder = WebApplication.CreateBuilder(args);
+            Log.Logger = new LoggerConfiguration()
+                .WriteTo.Console()
+                .CreateBootstrapLogger();
 
-            builder.Services.AddControllers();
-            builder.Services.AddOpenApi(options =>
+            try
             {
-                options.AddDocumentTransformer((document, context, cancellationToken) =>
+                var builder = WebApplication.CreateBuilder(args);
+
+                builder.Host.UseSerilog((context, services, configuration) => configuration
+                    .ReadFrom.Configuration(context.Configuration)
+                    .ReadFrom.Services(services)
+                    .Enrich.FromLogContext());
+
+                builder.Services.AddControllers();
+                builder.Services.AddOpenApi(options =>
                 {
-                    document.Components ??= new OpenApiComponents();
-                    document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
-                    document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                    options.AddDocumentTransformer((document, context, cancellationToken) =>
                     {
-                        Type = SecuritySchemeType.Http,
-                        Scheme = "bearer",
-                        BearerFormat = "JWT",
-                        Description = "Enter your JWT token"
-                    };
+                        document.Components ??= new OpenApiComponents();
+                        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                        {
+                            Type = SecuritySchemeType.Http,
+                            Scheme = "bearer",
+                            BearerFormat = "JWT",
+                            Description = "Enter your JWT token"
+                        };
 
-                    document.Security ??= [];
-                    document.Security.Add(new OpenApiSecurityRequirement
-                    {
-                        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                        document.Security ??= [];
+                        document.Security.Add(new OpenApiSecurityRequirement
+                        {
+                            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                        });
+
+                        return Task.CompletedTask;
                     });
-
-                    return Task.CompletedTask;
                 });
-            });
-            builder.Services.AddPersistence(builder.Configuration);
-            builder.Services.AddHangfireServices(builder.Configuration);
-            builder.Services.AddIdentityAndAuth(builder.Configuration);
-            builder.Services.AddApplicationServices(builder.Configuration);
+                builder.Services.AddPersistence(builder.Configuration);
+                builder.Services.AddHangfireServices(builder.Configuration);
+                builder.Services.AddIdentityAndAuth(builder.Configuration);
+                builder.Services.AddApplicationServices(builder.Configuration);
 
-            var app = builder.Build();
+                var app = builder.Build();
 
-            using (var scope = app.Services.CreateScope())
-            {
-                var dataSeeding = scope.ServiceProvider.GetRequiredService<DataSeeding>();
-                await dataSeeding.Seeding();
-                // Seed fake data for testing
+                using (var scope = app.Services.CreateScope())
+                {
+                    var dataSeeding = scope.ServiceProvider.GetRequiredService<DataSeeding>();
+                    await dataSeeding.Seeding();
+                    // Seed fake data for testing
+                    if (app.Environment.IsDevelopment())
+                    {
+                        //var bogusSeeder = scope.ServiceProvider.GetRequiredService<BogusDataSeeder>();
+                        //await bogusSeeder.SeedAsync();
+                    }
+                }
+
                 if (app.Environment.IsDevelopment())
                 {
-                    //var bogusSeeder = scope.ServiceProvider.GetRequiredService<BogusDataSeeder>();
-                    //await bogusSeeder.SeedAsync();
+                    app.MapOpenApi();
+                    app.MapScalarApiReference(options =>
+                    {
+                        options.AddPreferredSecuritySchemes("Bearer")
+                               .EnablePersistentAuthentication();
+                    });
                 }
-            }
 
-            if (app.Environment.IsDevelopment())
+                app.UseHttpsRedirection();
+                app.UseStaticFiles();
+                app.UseMiddleware<GlobalExceptionMiddleware>();
+                app.UseSerilogRequestLogging();
+                app.UseRateLimiter();
+                app.UseAuthentication();
+                app.UseAuthorization();
+                app.UseHangfireJobs();
+                app.MapControllers();
+
+                app.Run();
+            }
+            catch (Exception ex)
             {
-                app.MapOpenApi();
-                app.MapScalarApiReference(options =>
-                {
-                    options.AddPreferredSecuritySchemes("Bearer")
-                           .EnablePersistentAuthentication();
-                });
+                Log.Fatal(ex, "Application terminated unexpectedly");
             }
-
-            app.UseHttpsRedirection();
-            app.UseStaticFiles();
-            app.UseMiddleware<GlobalExceptionMiddleware>();
-            app.UseRateLimiter();
-            app.UseAuthentication();
-            app.UseAuthorization();
-            app.UseHangfireJobs();
-            app.MapControllers();
-
-            app.Run();
+            finally
+            {
+                await Log.CloseAndFlushAsync();
+            }
         }
     }
 }

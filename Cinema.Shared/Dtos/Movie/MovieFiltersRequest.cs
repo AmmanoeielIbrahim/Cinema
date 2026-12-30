@@ -1,4 +1,4 @@
-﻿using Cinema.Shared.Enums;
+using Cinema.Shared.Enums;
 
 namespace Cinema.Shared.Dtos.Movie
 {

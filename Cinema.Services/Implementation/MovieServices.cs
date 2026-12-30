@@ -1,8 +1,4 @@
 using Cinema.Shared.Dtos.Movie;
-using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Distributed;
-using System.Text.Json;
 
 namespace Cinema.Services.Implementation
 {

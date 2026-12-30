@@ -1,6 +1,4 @@
 using Cinema.Shared.Dtos.Review;
-using Microsoft.Extensions.Caching.Distributed;
-using System.Text.Json;
 
 namespace Cinema.Services.Implementation
 {
