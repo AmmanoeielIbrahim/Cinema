@@ -7,7 +7,9 @@ using Cinema.ServicesAbstraction.Abstractions;
 using Cinema.ServicesAbstraction.Exceptions;
 using Cinema.Shared.Dtos.Movie;
 using Cinema.Shared.Enums;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace Cinema.Tests.Services
@@ -18,6 +20,8 @@ namespace Cinema.Tests.Services
         private readonly Mock<IGenericRepo<Movie>> _movieRepo;
         private readonly Mock<IFileServices> _fileService;
         private readonly Mock<IDistributedCache> _cache;
+        private readonly Mock<ILogger<MovieServices>> _logger;
+        private readonly Mock<IHttpContextAccessor> _httpContextAccessor;
         private readonly MovieMappers _movieMappers;
         private readonly MovieServices _services;
         private readonly Movie movie;
@@ -27,13 +31,15 @@ namespace Cinema.Tests.Services
             _unitOfWork = new();
             _fileService = new();
             _cache = new();
+            _logger = new();
+            _httpContextAccessor = new();
             _movieMappers = new();
             _movieRepo = new();
 
             _unitOfWork.Setup(e => e.GetGenericRepo<Movie>()).
                 Returns(_movieRepo.Object);
 
-            _services = new MovieServices(_unitOfWork.Object, _fileService.Object, _movieMappers, _cache.Object);
+            _services = new MovieServices(_unitOfWork.Object, _fileService.Object, _movieMappers, _cache.Object, _logger.Object, _httpContextAccessor.Object);
 
             movie = new()
             {

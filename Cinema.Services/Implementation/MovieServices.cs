@@ -3,7 +3,8 @@ using Cinema.Shared.Dtos.Movie;
 namespace Cinema.Services.Implementation
 {
     public class MovieServices(IUnitOfWork _unitOfWork, IFileServices _fileServices,
-        MovieMappers _mappers, IDistributedCache _cache) : IMovieServices
+        MovieMappers _mappers, IDistributedCache _cache,
+        ILogger<MovieServices> _logger, IHttpContextAccessor _httpContextAccessor) : IMovieServices
     {
         private const string MoviesCacheVersionKey = "movies:version";
 
@@ -25,6 +26,18 @@ namespace Cinema.Services.Implementation
 
         private Task ChangeMoviesCacheVersionAsync(CancellationToken cancellationToken)
             => _cache.SetStringAsync(MoviesCacheVersionKey, Guid.NewGuid().ToString("N"), cancellationToken);
+
+        private void LogMovieAction(string action, Guid movieId, string title)
+        {
+            var principal = _httpContextAccessor.HttpContext?.User;
+            var userId = principal?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+            var userEmail = principal?.FindFirstValue(ClaimTypes.Email)
+                ?? "Unknown";
+
+            _logger.LogInformation(
+                "Movie {Action} | MovieId: {MovieId} | Title: {Title} | ByUserId: {UserId} | ByUserEmail: {UserEmail} | At: {Timestamp}",
+                action, movieId, title, userId, userEmail, DateTime.UtcNow);
+        }
 
         private async Task<Movie> FindMovie(Guid movieId, CancellationToken cancellationToken)
         {
@@ -55,7 +68,9 @@ namespace Cinema.Services.Implementation
                 throw new ConflictException($"A movie with the title '{normalizedTitle}' already exists.");
             }
 
+            LogMovieAction("Create", model.Id, model.Title);
             await ChangeMoviesCacheVersionAsync(cancellationToken);
+
             MovieResponse response = _mappers.ToDto(model);
             return ApiResponse<MovieResponse>.Success(response);
         }
@@ -71,7 +86,9 @@ namespace Cinema.Services.Implementation
 
             movie.IsActive = false;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogMovieAction("Delete", movie.Id, movie.Title);
             await ChangeMoviesCacheVersionAsync(cancellationToken);
+
             return ApiResponse<bool>.Success(true);
         }
 
@@ -84,6 +101,7 @@ namespace Cinema.Services.Implementation
             var oldPosterUrl = movie.PosterUrl;
             movie.PosterUrl = null;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogMovieAction("Delete Poster", movie.Id, movie.Title);
             await ChangeMoviesCacheVersionAsync(cancellationToken);
 
             _fileServices.DeleteFile(oldPosterUrl);
@@ -110,6 +128,7 @@ namespace Cinema.Services.Implementation
             movie.PromoUrl = string.IsNullOrWhiteSpace(request.PromoUrl) ? null : request.PromoUrl;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogMovieAction("Update", movie.Id, movie.Title);
             await ChangeMoviesCacheVersionAsync(cancellationToken);
 
             var response = _mappers.ToDto(movie);
@@ -119,11 +138,13 @@ namespace Cinema.Services.Implementation
         public async Task<ApiResponse<string>> UploadPoster(Guid movieId, IFormFile file, CancellationToken cancellationToken = default)
         {
             var movie = await FindMovie(movieId, cancellationToken);
-            var relativePath = await _fileServices.UploadImageAsync(file, "posters");
+            var relativePath = await _fileServices.UploadImageAsync(file, "posters", cancellationToken: cancellationToken);
 
             var oldPosterUrl = movie.PosterUrl;
             movie.PosterUrl = relativePath;
+
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogMovieAction("Upload Poster", movie.Id, movie.Title);
             await ChangeMoviesCacheVersionAsync(cancellationToken);
 
             if (!string.IsNullOrWhiteSpace(oldPosterUrl))

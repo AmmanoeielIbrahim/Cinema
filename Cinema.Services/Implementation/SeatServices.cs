@@ -2,8 +2,19 @@ using Cinema.Shared.Dtos.Seat;
 
 namespace Cinema.Services.Implementation
 {
-    public class SeatServices(IUnitOfWork _unitOfWork, SeatMappers _mappers) : ISeatServices
+    public class SeatServices(IUnitOfWork _unitOfWork, SeatMappers _mappers,
+        ILogger<SeatServices> _logger, IHttpContextAccessor _httpContextAccessor) : ISeatServices
     {
+        private void LogSeatAction(string action, Guid hallId, string details)
+        {
+            var principal = _httpContextAccessor.HttpContext?.User;
+            var userId = principal?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+            var userEmail = principal?.FindFirstValue(ClaimTypes.Email) ?? "Unknown";
+
+            _logger.LogInformation(
+                "Seat {Action} | HallId: {HallId} | Details: {Details} | ByUserId: {UserId} | ByUserEmail: {UserEmail} | At: {Timestamp}",
+                action, hallId, details, userId, userEmail, DateTime.UtcNow);
+        }
         private async Task<Seat> FindSeat(Guid seatId, CancellationToken cancellationToken)
             => await _unitOfWork.GetGenericRepo<Seat>().GetByIdAsync(seatId, cancellationToken)
             ?? throw new NotFoundException("Seat not found");
@@ -49,6 +60,7 @@ namespace Cinema.Services.Implementation
 
                 await _unitOfWork.GetGenericRepo<Seat>().AddRangeAsync(seatsToAdd, cancellationToken);
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                LogSeatAction("Create", request.HallId, $"{seatsToAdd.Count} seats in row {request.RowLabel} (from {request.StartFrom})");
             }
 
             if (existingSeatsCount > 0)
@@ -67,6 +79,7 @@ namespace Cinema.Services.Implementation
 
             _unitOfWork.GetGenericRepo<Seat>().Delete(seat);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogSeatAction("Delete", seat.HallId, $"SeatId: {seat.Id}, Row: {seat.RowLabel}, Number: {seat.SeatNumber}");
             return ApiResponse<bool>.Success(true);
         }
 
@@ -112,6 +125,7 @@ namespace Cinema.Services.Implementation
             seat.Type = request.Type;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogSeatAction("Update", seat.HallId, $"SeatId: {seat.Id}, Row: {seat.RowLabel}, Number: {seat.SeatNumber}");
 
             var seatDto = _mappers.ToDto(seat);
             return ApiResponse<SeatResponse>.Success(seatDto);

@@ -1,5 +1,4 @@
 using Cinema.Shared.Dtos.Seat;
-using Cinema.Shared.Enums;
 
 namespace Cinema.Persistence.Implementation
 {

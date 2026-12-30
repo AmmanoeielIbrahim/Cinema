@@ -1,12 +1,6 @@
-﻿using Cinema.ServicesAbstraction.Abstractions.Email;
+using Cinema.ServicesAbstraction.Abstractions.Email;
 using Cinema.Shared.Dtos.Mails;
-using Cinema.Shared.Setting;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
 using System.Security.Cryptography;
 using System.Text;
 

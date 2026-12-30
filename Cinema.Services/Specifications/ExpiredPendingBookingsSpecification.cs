@@ -1,6 +1,3 @@
-using Cinema.Core.Abstractions.Specifications;
-using Cinema.Shared.Enums;
-
 namespace Cinema.Services.Specifications
 {
     internal class ExpiredPendingBookingsSpecification : BaseSpecification<Booking>

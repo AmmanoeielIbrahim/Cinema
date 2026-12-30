@@ -1,15 +1,6 @@
 using Cinema.ServicesAbstraction.Abstractions.Email;
 using Cinema.Shared.Dtos.Mails;
 using Cinema.Shared.Dtos.Payment;
-using Cinema.Shared.Enums;
-using Cinema.Shared.Setting;
-using Hangfire;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
@@ -26,19 +17,40 @@ namespace Cinema.Services.Implementation
         IEmailService _emailService,
         IConfiguration _config,
         IWebHostEnvironment _environment,
-        HttpClient _httpClient) : IPaymentServices
+        HttpClient _httpClient,
+        ILogger<PaymentServices> _logger) : IPaymentServices
     {
         private static readonly JsonSerializerOptions WebhookJsonOptions = new()
         {
             PropertyNameCaseInsensitive = true
         };
 
+        private void LogPaymentAction(string action, Payment payment, Guid? actorUserId = null)
+        {
+            _logger.LogInformation(
+                "Payment {Action} | PaymentId: {PaymentId} | BookingId: {BookingId} | Amount: {Amount} | Method: {Method} | Provider: {Provider} | Status: {Status} | TransactionRef: {TransactionRef} | ByUserId: {UserId} | At: {Timestamp}",
+                action,
+                payment.Id,
+                payment.BookingId,
+                payment.Amount,
+                payment.Method,
+                payment.Provider,
+                payment.Status,
+                payment.TransactionRef ?? "None",
+                actorUserId?.ToString() ?? "PaymobWebhook",
+                DateTime.UtcNow);
+        }
+
         private async Task<string> GetAuthTokenAsync(CancellationToken cancellationToken)
         {
             string url = $"{_paymobOptions.Value.BaseUrl.TrimEnd('/')}/api/auth/tokens";
             using var response = await _httpClient.PostAsJsonAsync(url, new { api_key = _paymobOptions.Value.ApiKey }, cancellationToken);
             if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError("Paymob auth token request failed | StatusCode: {StatusCode} | Reason: {Reason}",
+                    (int)response.StatusCode, response.ReasonPhrase);
                 throw new BadRequestException($"Failed to get auth token: {response.ReasonPhrase}");
+            }
 
             var result = await response.Content.ReadFromJsonAsync<AutTokenResponse>(cancellationToken)
                 ?? throw new BadRequestException("Auth token is null");
@@ -60,7 +72,11 @@ namespace Cinema.Services.Implementation
             }, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError("Paymob create order failed | PaymentId: {PaymentId} | StatusCode: {StatusCode} | Reason: {Reason}",
+                    paymentId, (int)response.StatusCode, response.ReasonPhrase);
                 throw new BadRequestException($"Failed to create Paymob order: {response.ReasonPhrase}");
+            }
 
             var result = await response.Content.ReadFromJsonAsync<OrderResponse>(cancellationToken)
                 ?? throw new BadRequestException("Paymob order response is null");
@@ -99,7 +115,11 @@ namespace Cinema.Services.Implementation
             }, cancellationToken);
 
             if (!response.IsSuccessStatusCode)
+            {
+                _logger.LogError("Paymob payment key request failed | OrderId: {OrderId} | StatusCode: {StatusCode} | Reason: {Reason}",
+                    orderId, (int)response.StatusCode, response.ReasonPhrase);
                 throw new BadRequestException($"Failed to get Paymob payment key: {response.ReasonPhrase}");
+            }
 
             var result = await response.Content.ReadFromJsonAsync<PeymentKeysResponse>(cancellationToken)
                 ?? throw new BadRequestException("Paymob payment key response is null");
@@ -170,6 +190,8 @@ namespace Cinema.Services.Implementation
 
             await _unitOfWork.GetGenericRepo<Payment>().AddAsync(payment, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            LogPaymentAction("Initiated", payment, userId);
 
             return ApiResponse<PaymentResponse>.Success(MapToResponse(payment, paymobResult.PaymentUrl),
                 "Payment initiated successfully.");
@@ -267,6 +289,8 @@ namespace Cinema.Services.Implementation
                 throw new ConflictException("One or more selected seats are already booked or transaction reference is duplicated.");
             }
 
+            LogPaymentAction("WalkInCompleted", payment, cashierUserId);
+
             if (!string.IsNullOrWhiteSpace(request.CustomerEmail))
                 BackgroundJob.Enqueue<IPaymentServices>(s => s.SendTicketEmailAsync(bookingId, request.CustomerEmail));
 
@@ -299,7 +323,10 @@ namespace Cinema.Services.Implementation
                 throw new InvalidOperationException("Paymob:HmacSecret configuration is missing.");
 
             if (string.IsNullOrWhiteSpace(receivedHmac))
+            {
+                _logger.LogWarning("Paymob webhook rejected due to missing HMAC signature.");
                 throw new UnauthenticationException("Missing Paymob HMAC signature.");
+            }
 
             using var doc = JsonDocument.Parse(payloadJson);
             if (!doc.RootElement.TryGetProperty("obj", out var objElement))
@@ -307,16 +334,28 @@ namespace Cinema.Services.Implementation
 
             var model = objElement.Deserialize<PaymobTransaction>(WebhookJsonOptions);
             if (!VerifyHmac(model, receivedHmac))
+            {
+                _logger.LogWarning("Paymob webhook rejected due to invalid HMAC signature | OrderId: {OrderId} | At: {Timestamp}",
+                    model?.Order?.Id, DateTime.UtcNow);
                 throw new UnauthenticationException("Invalid Paymob HMAC signature.");
+            }
 
             var orderId = model!.Order.Id.ToString(CultureInfo.InvariantCulture);
             var payment = await _unitOfWork.GetGenericRepo<Payment>()
-                .GetByIdAsync(new PaymentByTransactionRefSpecification(orderId), withTracking: true, cancellationToken)
-                ?? throw new NotFoundException("Payment not found.");
+                .GetByIdAsync(new PaymentByTransactionRefSpecification(orderId), withTracking: true, cancellationToken);
+
+            if (payment is null)
+            {
+                _logger.LogError("Paymob webhook payment not found | OrderId: {OrderId}", orderId);
+                throw new NotFoundException("Payment not found.");
+            }
 
             // Idempotent webhook handling
             if (payment.Status == PaymentStatus.Success)
+            {
+                LogPaymentAction("WebhookDuplicate", payment);
                 return ApiResponse<bool>.Success(true, "Payment already processed.");
+            }
 
             if (model.Success)
             {
@@ -324,6 +363,7 @@ namespace Cinema.Services.Implementation
                 payment.PaidAt = DateTime.UtcNow;
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                LogPaymentAction("Confirmed", payment);
                 await _bookingServices.ConfirmBooking(payment.BookingId, cancellationToken);
 
                 BackgroundJob.Enqueue<IPaymentServices>(s => s.SendTicketEmailAsync(payment.BookingId, null));
@@ -334,6 +374,7 @@ namespace Cinema.Services.Implementation
             {
                 payment.Status = PaymentStatus.Failed;
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                LogPaymentAction("Failed", payment);
             }
 
             return ApiResponse<bool>.Success(true, "Webhook processed.");
@@ -387,7 +428,7 @@ namespace Cinema.Services.Implementation
             await _emailService.SendTicketsAsync(targetEmail, "Cinema - Your E-Ticket", mail);
         }
 
-        public bool VerifyHmac(PaymobTransaction? model, string receivedHmac)
+        private bool VerifyHmac(PaymobTransaction? model, string receivedHmac)
         {
             if (model is null || model.Order is null || model.SourceData is null) return false;
             string hmacSecret = _paymobOptions.Value.HmacSecret;

@@ -1,14 +1,12 @@
 using Cinema.ServicesAbstraction.Abstractions.Email;
 using Cinema.Shared.Dtos.Mails;
-using Cinema.Shared.Setting;
-using Microsoft.Extensions.Options;
 using QRCoder;
 using Resend;
 
 namespace Cinema.Services.Implementation
 {
     public sealed class ResendEmailService(IResend resend, IOptions<ResendMailing> _options,
-        IEmailTemplateService _templateService) : IEmailService
+        IEmailTemplateService _templateService, ILogger<ResendEmailService> _logger) : IEmailService
     {
         private async Task SendEmailAsync(string to, string subject, string body,
             List<EmailAttachment>? attachments = null, CancellationToken cancellationToken = default)
@@ -21,7 +19,21 @@ namespace Cinema.Services.Implementation
                 Attachments = attachments
             };
             message.To.Add(to);
-            await resend.EmailSendAsync(message, cancellationToken);
+
+            try
+            {
+                var response = await resend.EmailSendAsync(message, cancellationToken);
+                _logger.LogInformation(
+                    "Email Sent | To: {To} | Subject: {Subject} | EmailId: {EmailId} | At: {Timestamp}",
+                    to, subject, response.Content, DateTime.UtcNow);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Email Failed | To: {To} | Subject: {Subject} | At: {Timestamp}",
+                    to, subject, DateTime.UtcNow);
+                throw;
+            }
         }
 
         private static byte[] GenerateQrCodePng(string content)

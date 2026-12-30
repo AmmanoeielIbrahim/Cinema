@@ -1,5 +1,3 @@
-using Cinema.Shared.Enums;
-
 namespace Cinema.Persistence.Implementation
 {
     public class ReviewRepo(ApplicationDbContext _dbContext) : IReviewRepo

@@ -1,5 +1,3 @@
-using Cinema.Core.Abstractions.Specifications;
-
 namespace Cinema.Services.Specifications
 {
     internal class TicketWithBookingSpecification : BaseSpecification<Ticket>

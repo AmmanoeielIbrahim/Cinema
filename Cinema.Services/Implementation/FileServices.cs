@@ -1,7 +1,3 @@
-﻿using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Logging;
-
 namespace Cinema.Services.Implementation
 {
     public class FileServices(IWebHostEnvironment _webHostEnvironment, ILogger<FileServices> _logger) : IFileServices

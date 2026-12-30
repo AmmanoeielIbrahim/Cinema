@@ -2,8 +2,19 @@ using Cinema.Shared.Dtos.Hall;
 
 namespace Cinema.Services.Implementation
 {
-    public class HallServices(IUnitOfWork _unitOfWork, HallMappers _mappers) : IHallServices
+    public class HallServices(IUnitOfWork _unitOfWork, HallMappers _mappers,
+        ILogger<HallServices> _logger, IHttpContextAccessor _httpContextAccessor) : IHallServices
     {
+        private void LogHallAction(string action, Guid hallId, string name)
+        {
+            var principal = _httpContextAccessor.HttpContext?.User;
+            var userId = principal?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+            var userEmail = principal?.FindFirstValue(ClaimTypes.Email) ?? "Unknown";
+
+            _logger.LogInformation(
+                "Hall {Action} | HallId: {HallId} | Name: {Name} | ByUserId: {UserId} | ByUserEmail: {UserEmail} | At: {Timestamp}",
+                action, hallId, name, userId, userEmail, DateTime.UtcNow);
+        }
         private async Task<Hall> FindHall(Guid hallId, CancellationToken cancellationToken)
         {
             var hall = await _unitOfWork.GetGenericRepo<Hall>().GetByIdAsync(hallId, cancellationToken);
@@ -17,6 +28,7 @@ namespace Cinema.Services.Implementation
             Hall hall = _mappers.ToEntity(request);
             await _unitOfWork.GetGenericRepo<Hall>().AddAsync(hall, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogHallAction("Create", hall.Id, hall.Name);
 
             var dto = _mappers.ToDto(hall);
             return ApiResponse<HallResponse>.Success(dto);
@@ -34,6 +46,7 @@ namespace Cinema.Services.Implementation
 
             hall.IsActive = false;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogHallAction("Delete", hall.Id, hall.Name);
             return ApiResponse<bool>.Success(true);
         }
 
@@ -69,6 +82,7 @@ namespace Cinema.Services.Implementation
             hall.Type = request.Type;
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogHallAction("Update", hall.Id, hall.Name);
 
             var dto = _mappers.ToDto(hall);
             return ApiResponse<HallResponse>.Success(dto);

@@ -1,5 +1,4 @@
-﻿using Cinema.Shared.Dtos.Seat;
-using Riok.Mapperly.Abstractions;
+using Cinema.Shared.Dtos.Seat;
 
 namespace Cinema.Services.Mappers
 {

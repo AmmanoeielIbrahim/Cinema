@@ -1,5 +1,4 @@
 using Cinema.Shared.Dtos.Dashboard;
-using Cinema.Shared.Enums;
 
 namespace Cinema.Persistence.Implementation
 {

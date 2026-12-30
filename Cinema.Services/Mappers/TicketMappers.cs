@@ -1,5 +1,4 @@
 using Cinema.Shared.Dtos.Booking;
-using Riok.Mapperly.Abstractions;
 
 namespace Cinema.Services.Mappers
 {

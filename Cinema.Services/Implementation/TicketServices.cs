@@ -1,15 +1,31 @@
 using Cinema.Shared.Dtos.Booking;
-using Cinema.Shared.Enums;
 
 namespace Cinema.Services.Implementation
 {
-    public class TicketServices(IUnitOfWork _unitOfWork, ITicketRepo _ticketRepo, TicketMappers _mappers) : ITicketServices
+    public class TicketServices(IUnitOfWork _unitOfWork, ITicketRepo _ticketRepo, TicketMappers _mappers,
+        ILogger<TicketServices> _logger, IHttpContextAccessor _httpContextAccessor) : ITicketServices
     {
+        private void LogTicketAction(string action, Guid targetId, string? details = null)
+        {
+            var principal = _httpContextAccessor.HttpContext?.User;
+            var employeeId = principal?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+            var employeeName = principal?.FindFirstValue(ClaimTypes.Name) ?? "Unknown";
+            var employeeEmail = principal?.FindFirstValue(ClaimTypes.Email) ?? "Unknown";
+            var employeeRole = principal?.FindFirstValue(ClaimTypes.Role) ?? "Unknown";
+
+            _logger.LogInformation(
+                "Ticket {Action} | TargetId: {TargetId} | Details: {Details} | ByEmployeeId: {EmployeeId} | ByEmployeeName: {EmployeeName} | ByEmployeeEmail: {EmployeeEmail} | ByEmployeeRole: {EmployeeRole} | At: {Timestamp}",
+                action, targetId, details ?? "-", employeeId, employeeName, employeeEmail, employeeRole, DateTime.UtcNow);
+        }
+
         public async Task<ApiResponse<bool>> CheckTicket(Guid ticketId, CancellationToken cancellationToken = default)
         {
             var checkedIn = await _ticketRepo.TryCheckInAsync(ticketId, DateTime.UtcNow, cancellationToken);
             if (checkedIn)
+            {
+                LogTicketAction("CheckIn", ticketId);
                 return ApiResponse<bool>.Success(true);
+            }
 
             var specification = new TicketWithBookingSpecification(ticketId);
             var ticket = await _unitOfWork.GetGenericRepo<Ticket>()
@@ -26,7 +42,10 @@ namespace Cinema.Services.Implementation
         {
             var updatedCount = await _ticketRepo.TryCheckInByBookingAsync(bookingId, DateTime.UtcNow, cancellationToken);
             if (updatedCount > 0)
+            {
+                LogTicketAction("CheckInBooking", bookingId, $"{updatedCount} ticket(s)");
                 return ApiResponse<bool>.Success(true, $"{updatedCount} ticket(s) checked in successfully.");
+            }
 
             var booking = await _unitOfWork.GetGenericRepo<Booking>()
                 .GetByIdAsync(bookingId, cancellationToken) ??

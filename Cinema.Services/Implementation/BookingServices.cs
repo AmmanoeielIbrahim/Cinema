@@ -1,30 +1,29 @@
 using Cinema.ServicesAbstraction.Abstractions.Email;
 using Cinema.Shared.Dtos.Booking;
 using Cinema.Shared.Dtos.Mails;
-using Cinema.Shared.Enums;
-using Cinema.Shared.Setting;
-using Hangfire;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using System.Globalization;
+
 using System.Security.Cryptography;
 using System.Text;
 
 namespace Cinema.Services.Implementation
 {
-    public class BookingServices(
-        IUnitOfWork _unitOfWork,
-        IEmailService _emailService,
-        UserManager<User> _userManager,
-        IOptions<JWT> _jwtOptions,
-        IConfiguration _config,
-        IWebHostEnvironment _environment) : IBookingServices
+    public class BookingServices(IUnitOfWork _unitOfWork, IEmailService _emailService, IOptions<JWT> _jwtOptions,
+        UserManager<User> _userManager, IWebHostEnvironment _environment, ILogger<BookingServices> _logger,
+        IConfiguration _config, IHttpContextAccessor _httpContextAccessor) : IBookingServices
     {
         private static readonly TimeSpan BookingHoldDuration = TimeSpan.FromMinutes(15);
+
+        private void LogBookingAction(string action, Guid bookingId, string? details = null)
+        {
+            var principal = _httpContextAccessor.HttpContext?.User;
+            var userId = principal?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+            var userEmail = principal?.FindFirstValue(ClaimTypes.Email) ?? "Unknown";
+
+            _logger.LogInformation(
+                "Booking {Action} | BookingId: {BookingId} | Details: {Details} | ByUserId: {UserId} | ByUserEmail: {UserEmail} | At: {Timestamp}",
+                action, bookingId, details ?? "-", userId, userEmail, DateTime.UtcNow);
+        }
 
         public async Task<ApiResponse<BookingResponse>> CreateBookingAsync(Guid userId, BookingRequest request, CancellationToken cancellationToken = default)
         {
@@ -62,6 +61,8 @@ namespace Cinema.Services.Implementation
             {
                 throw new ConflictException("One or more selected seats are already booked.");
             }
+
+            LogBookingAction("Create", booking.Id, $"ShowtimeId: {showtime.Id}, Seats: {seats.Count}");
 
             return ApiResponse<BookingResponse>.Success(
                 MapToResponse(booking, showtime, seats),
@@ -175,11 +176,13 @@ namespace Cinema.Services.Implementation
             {
                 booking.Status = BookingStatus.Expired;
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                LogBookingAction("Expire", booking.Id);
                 throw new BadRequestException("Booking has expired and cannot be confirmed.");
             }
 
             booking.Status = BookingStatus.Completed;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogBookingAction("Confirm", booking.Id);
             return ApiResponse<bool>.Success(true, "Booking confirmed successfully.");
         }
 
@@ -199,6 +202,7 @@ namespace Cinema.Services.Implementation
 
             _unitOfWork.GetGenericRepo<Booking>().Delete(booking);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogBookingAction("Delete", booking.Id);
 
             return ApiResponse<bool>.Success(true, "Booking deleted successfully.");
         }
@@ -249,6 +253,8 @@ namespace Cinema.Services.Implementation
             {
                 throw new ConflictException("One or more selected seats are already booked.");
             }
+
+            LogBookingAction("Update", booking.Id, $"Seats: {seats.Count}");
 
             return ApiResponse<BookingResponse>.Success(MapToResponse(booking, showtime, seats),
                 "Booking updated successfully.");
@@ -374,6 +380,7 @@ namespace Cinema.Services.Implementation
 
             booking.Status = BookingStatus.Cancelled;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogBookingAction("Cancel", booking.Id, $"Refund: {refundAmount:0.00} EGP, Fee: {deductionPercent}%");
 
             var emailJobId = BackgroundJob.Enqueue<IBookingServices>(s => s.SendRefundQrEmailAsync(booking.Id, refundAmount, deductionPercent));
             BackgroundJob.ContinueJobWith<IBookingServices>(emailJobId, s => s.DeleteCancelledBookingTicketsAsync(booking.Id));
@@ -404,6 +411,7 @@ namespace Cinema.Services.Implementation
             var refundedAt = DateTimeOffset.UtcNow;
             booking.Status = BookingStatus.Refunded;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogBookingAction("Refund", booking.Id, $"Refund: {refundAmount:0.00} EGP, Fee: {deductionPercent}%");
 
             return ApiResponse<RefundResponse>.Success(
                 new RefundResponse(booking.Id, originalAmount, deductionPercent, refundAmount, refundedAt),
@@ -473,11 +481,13 @@ namespace Cinema.Services.Implementation
             if (booking.Tickets.Count == 0)
                 return;
 
+            var deletedCount = booking.Tickets.Count;
             var ticketRepo = _unitOfWork.GetGenericRepo<Ticket>();
             foreach (var ticket in booking.Tickets.ToList())
                 ticketRepo.Delete(ticket);
 
             await _unitOfWork.SaveChangesAsync();
+            LogBookingAction("DeleteCancelledTickets", booking.Id, $"{deletedCount} ticket(s)");
         }
 
         private static (decimal RefundAmount, int DeductionPercent) CalculateRefund(decimal originalAmount, TimeSpan timeUntilShowtime)

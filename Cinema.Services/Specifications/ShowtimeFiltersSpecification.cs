@@ -1,4 +1,3 @@
-using Cinema.Core.Abstractions.Specifications;
 using Cinema.Shared.Dtos.Showtime;
 
 namespace Cinema.Services.Specifications

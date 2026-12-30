@@ -1,5 +1,3 @@
-﻿using Cinema.Core.Abstractions.Specifications;
-
 namespace Cinema.Persistence.Implementation
 {
     public static class SpecificationCreateQueries

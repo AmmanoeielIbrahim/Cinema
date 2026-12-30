@@ -1,14 +1,25 @@
 using Cinema.Shared.Dtos.Seat;
 using Cinema.Shared.Dtos.Showtime;
-using Microsoft.Extensions.Caching.Distributed;
 using System.Text.Json;
 
 namespace Cinema.Services.Implementation
 {
     public class ShowtimeServices(IUnitOfWork _unitOfWork, ShowtimeMappers _showtimeMappers,
-        IShowtimeRepo _showtimeRepo, IDistributedCache _cache) : IShowtimeServices
+        IShowtimeRepo _showtimeRepo, IDistributedCache _cache,
+        ILogger<ShowtimeServices> _logger, IHttpContextAccessor _httpContextAccessor) : IShowtimeServices
     {
         private const string ShowtimesCacheVersionKey = "showtime:version";
+
+        private void LogShowtimeAction(string action, Guid showtimeId, Guid movieId, Guid hallId)
+        {
+            var principal = _httpContextAccessor.HttpContext?.User;
+            var userId = principal?.FindFirstValue(ClaimTypes.NameIdentifier) ?? "Unknown";
+            var userEmail = principal?.FindFirstValue(ClaimTypes.Email) ?? "Unknown";
+
+            _logger.LogInformation(
+                "Showtime {Action} | ShowtimeId: {ShowtimeId} | MovieId: {MovieId} | HallId: {HallId} | ByUserId: {UserId} | ByUserEmail: {UserEmail} | At: {Timestamp}",
+                action, showtimeId, movieId, hallId, userId, userEmail, DateTime.UtcNow);
+        }
 
         private static readonly DistributedCacheEntryOptions Options = new()
         {
@@ -46,6 +57,8 @@ namespace Cinema.Services.Implementation
             Showtime showtime = _showtimeMappers.ToEntity(request);
             await _unitOfWork.GetGenericRepo<Showtime>().AddAsync(showtime, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogShowtimeAction("Create", showtime.Id, showtime.MovieId, showtime.HallId);
+
             await ChangeShowtimeCacheVersionAsync(cancellationToken);
             showtime.Movie = movie;
             showtime.Hall = hall;
@@ -63,6 +76,7 @@ namespace Cinema.Services.Implementation
 
             _unitOfWork.GetGenericRepo<Showtime>().Delete(showtime);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogShowtimeAction("Delete", showtime.Id, showtime.MovieId, showtime.HallId);
             await ChangeShowtimeCacheVersionAsync(cancellationToken);
             return ApiResponse<bool>.Success(true);
         }
@@ -135,6 +149,7 @@ namespace Cinema.Services.Implementation
             showtime.StartTime = request.StartTime;
             showtime.Hall = hall;
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            LogShowtimeAction("Update", showtime.Id, showtime.MovieId, showtime.HallId);
             await ChangeShowtimeCacheVersionAsync(cancellationToken);
 
             return ApiResponse<ShowtimeResponse>.Success(_showtimeMappers.ToDto(showtime));

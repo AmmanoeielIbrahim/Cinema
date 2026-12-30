@@ -1,9 +1,4 @@
 using Cinema.Shared.Dtos.User;
-using Cinema.Shared.Setting;
-using Hangfire;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
@@ -30,7 +25,7 @@ namespace Cinema.Services.Implementation
                 throw new UnauthenticationException("Account isn't Verified");
 
             var Token = await CreateTokenAsync(user);
-            string RefreshToken = await CreateRefreshToken();
+            string RefreshToken = CreateRefreshToken();
             await _refreshTokenRepo.AddRefreshToken(RefreshToken, user.Id, cancellationToken);
 
             return ApiResponse<LoginResponse>.Success(new LoginResponse(Token, RefreshToken), "");
@@ -80,7 +75,7 @@ namespace Cinema.Services.Implementation
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
 
-        private async Task<string> CreateRefreshToken()
+        private static string CreateRefreshToken()
             => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
 
         public async Task<ApiResponse<LoginResponse>> LoginWithRefreshToken(RefreshTokenRequest request, CancellationToken cancellationToken = default)
@@ -96,7 +91,7 @@ namespace Cinema.Services.Implementation
                 throw new UnauthenticationException("Account isn't Verified");
 
             var Token = await CreateTokenAsync(user);
-            string RefreshToken = await CreateRefreshToken();
+            string RefreshToken = CreateRefreshToken();
             await _refreshTokenRepo.AddRefreshToken(RefreshToken, user.Id, cancellationToken);
 
             return ApiResponse<LoginResponse>.Success(new LoginResponse(Token, RefreshToken), "");

@@ -1,5 +1,3 @@
-using Cinema.Core.Abstractions.Specifications;
-
 namespace Cinema.Persistence.Implementation
 {
     public class GenericRepo<TEntity>(ApplicationDbContext _dbContext) : IGenericRepo<TEntity> where TEntity : class

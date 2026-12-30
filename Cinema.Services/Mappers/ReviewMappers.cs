@@ -1,5 +1,4 @@
-﻿using Cinema.Shared.Dtos.Review;
-using Riok.Mapperly.Abstractions;
+using Cinema.Shared.Dtos.Review;
 
 namespace Cinema.Services.Mappers
 {
