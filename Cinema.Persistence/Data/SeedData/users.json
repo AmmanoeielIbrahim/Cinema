@@ -1,0 +1,32 @@
+[
+  {
+    "id": "50000000-0000-0000-0000-000000000001",
+    "firstName": "Ahmed",
+    "lastName": "Hassan",
+    "email": "ahmed.hassan@cinema.local",
+    "phoneNumber": "01000000001",
+    "birthDate": "1998-05-15",
+    "password": "User@1234",
+    "role": "User"
+  },
+  {
+    "id": "50000000-0000-0000-0000-000000000002",
+    "firstName": "Sara",
+    "lastName": "Ali",
+    "email": "sara.ali@cinema.local",
+    "phoneNumber": "01000000002",
+    "birthDate": "1999-09-20",
+    "password": "User@1234",
+    "role": "User"
+  },
+  {
+    "id": "50000000-0000-0000-0000-000000000003",
+    "firstName": "Omar",
+    "lastName": "Khaled",
+    "email": "omar.cashier@cinema.local",
+    "phoneNumber": "01000000003",
+    "birthDate": "1995-03-10",
+    "password": "Cashier@1234",
+    "role": "Cashier"
+  }
+]

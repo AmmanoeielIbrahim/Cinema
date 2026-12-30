@@ -1,6 +1,6 @@
 ﻿namespace Cinema.Shared.Dtos.Result
 {
-    public record ApiResponse<TData>(bool IsSuccess, string Message)
+    public sealed record ApiResponse<TData>(bool IsSuccess, string Message)
     {
         public TData? Data { get; init; }
         public IReadOnlyDictionary<string, string[]>? Errors { get; init; }

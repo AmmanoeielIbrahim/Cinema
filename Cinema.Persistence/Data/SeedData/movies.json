@@ -1,0 +1,46 @@
+[
+  {
+    "id": "10000000-0000-0000-0000-000000000001",
+    "title": "Inception",
+    "durationMinutes": 148,
+    "genres": "Action, SciFi, Thriller",
+    "avgRating": 4.5,
+    "ratingsCount": 2,
+    "posterUrl": "/images/posters/inception.jpg",
+    "promoUrl": "https://www.youtube.com/watch?v=YoHD9XEInc0",
+    "isActive": true
+  },
+  {
+    "id": "10000000-0000-0000-0000-000000000002",
+    "title": "The Dark Knight",
+    "durationMinutes": 152,
+    "genres": "Action, Crime, Drama",
+    "avgRating": 4.0,
+    "ratingsCount": 1,
+    "posterUrl": "/images/posters/dark-knight.jpg",
+    "promoUrl": "https://www.youtube.com/watch?v=EXeTwQWrcwY",
+    "isActive": true
+  },
+  {
+    "id": "10000000-0000-0000-0000-000000000003",
+    "title": "Interstellar",
+    "durationMinutes": 169,
+    "genres": "Adventure, Drama, SciFi",
+    "avgRating": 5.0,
+    "ratingsCount": 1,
+    "posterUrl": "/images/posters/interstellar.jpg",
+    "promoUrl": "https://www.youtube.com/watch?v=zSWdZVtXT7E",
+    "isActive": true
+  },
+  {
+    "id": "10000000-0000-0000-0000-000000000004",
+    "title": "Toy Story",
+    "durationMinutes": 81,
+    "genres": "Animation, Comedy, Family",
+    "avgRating": 0.0,
+    "ratingsCount": 0,
+    "posterUrl": "/images/posters/toy-story.jpg",
+    "promoUrl": "https://www.youtube.com/watch?v=v-PjgYDrg70",
+    "isActive": true
+  }
+]

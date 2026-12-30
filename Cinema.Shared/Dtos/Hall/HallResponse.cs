@@ -2,11 +2,9 @@
 
 namespace Cinema.Shared.Dtos.Hall
 {
-    public record HallResponse
-    {
-        public Guid Id { get; init; }
-        public string Name { get; init; } = string.Empty;
-        public int Capacity { get; init; }
-        public HallType Type { get; init; }
-    }
+    public sealed record HallResponse(
+        Guid Id,
+        string Name,
+        int Capacity,
+        HallType Type);
 }

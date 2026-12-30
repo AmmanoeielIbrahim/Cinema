@@ -1,5 +1,4 @@
-﻿using Cinema.Shared.Dtos.Showtime;
-using Riok.Mapperly.Abstractions;
+using Cinema.Shared.Dtos.Showtime;
 
 namespace Cinema.Services.Mappers
 {

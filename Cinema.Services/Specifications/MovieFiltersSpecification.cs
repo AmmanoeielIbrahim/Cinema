@@ -1,4 +1,3 @@
-﻿using Cinema.Core.Abstractions.Specifications;
 using Cinema.Shared.Dtos.Movie;
 
 namespace Cinema.Services.Specifications
@@ -8,7 +7,11 @@ namespace Cinema.Services.Specifications
         public MovieFiltersSpecification(MovieFiltersRequest request) : base(e => e.IsActive
         && e.AvgRating >= request.AvgRating && e.DurationMinutes >= request.Min && e.DurationMinutes <= request.Max
         && (request.Genres == 0 || (e.Genres & request.Genres) != 0)
-        && (request.Name == null || e.Title.ToLower().Contains(request.Name.ToLower())))
+        && (string.IsNullOrWhiteSpace(request.Name) || e.Title.ToLower().Contains(request.Name.ToLower())))
+        {
+        }
+
+        public MovieFiltersSpecification(Guid movieId) : base(e => e.Id == movieId && e.IsActive)
         {
         }
 
@@ -16,6 +19,7 @@ namespace Cinema.Services.Specifications
             this(request)
         {
             AddOrderDesc(e => e.AvgRating);
+            AddThenByAsc(e => e.Id);
             ApplyPagenation(pageIndex);
         }
     }

@@ -46,7 +46,11 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("CreatedAt", "Status");
+
+                    b.HasIndex("Status", "ExpiresAt");
+
+                    b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("Bookings");
                 });
@@ -60,6 +64,9 @@ namespace Cinema.Persistence.Data.Migrations
                     b.Property<int>("Capacity")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -69,9 +76,6 @@ namespace Cinema.Persistence.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("nvarchar(15)");
-
-                    b.Property<bool>("isActive")
-                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -97,24 +101,29 @@ namespace Cinema.Persistence.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("PosterUrl")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<string>("PromoUrl")
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<int>("RatingsCount")
                         .HasColumnType("int");
 
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.HasKey("Id");
 
-                    b.ToTable("Movies");
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("Title")
+                        .IsUnique();
+
+                    b.ToTable("FakeDate");
                 });
 
             modelBuilder.Entity("Cinema.Core.Models.Payment", b =>
@@ -153,11 +162,17 @@ namespace Cinema.Persistence.Data.Migrations
                         .HasColumnType("nvarchar(15)");
 
                     b.Property<string>("TransactionRef")
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
                     b.HasIndex("BookingId");
+
+                    b.HasIndex("TransactionRef")
+                        .IsUnique()
+                        .HasFilter("[TransactionRef] IS NOT NULL");
+
+                    b.HasIndex("Status", "PaidAt", "CreatedAt");
 
                     b.ToTable("Payments");
                 });
@@ -197,8 +212,8 @@ namespace Cinema.Persistence.Data.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Comment")
-                        .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
@@ -216,9 +231,10 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("MovieId");
+                    b.HasIndex("UserId", "MovieId")
+                        .IsUnique();
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("MovieId", "Rating", "CreatedAt");
 
                     b.ToTable("Reviews");
                 });
@@ -247,7 +263,8 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("HallId");
+                    b.HasIndex("HallId", "RowLabel", "SeatNumber")
+                        .IsUnique();
 
                     b.ToTable("Seats");
                 });
@@ -272,9 +289,12 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("HallId");
+                    b.HasIndex("StartTime");
 
-                    b.HasIndex("MovieId");
+                    b.HasIndex("HallId", "StartTime")
+                        .IsUnique();
+
+                    b.HasIndex("MovieId", "StartTime");
 
                     b.ToTable("Showtimes");
                 });
@@ -289,12 +309,12 @@ namespace Cinema.Persistence.Data.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("Price")
-                        .HasColumnType("decimal(6,2)");
+                        .HasColumnType("decimal(8,2)");
 
                     b.Property<Guid>("SeatId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ShowTimeId")
+                    b.Property<Guid>("ShowtimeId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("UsedAt")
@@ -306,7 +326,7 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasIndex("SeatId");
 
-                    b.HasIndex("ShowTimeId", "SeatId")
+                    b.HasIndex("ShowtimeId", "SeatId")
                         .IsUnique();
 
                     b.ToTable("Tickets");
@@ -334,8 +354,8 @@ namespace Cinema.Persistence.Data.Migrations
                         .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<string>("Email")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
@@ -548,7 +568,7 @@ namespace Cinema.Persistence.Data.Migrations
                     b.HasOne("Cinema.Core.Models.Booking", "Booking")
                         .WithMany("Payments")
                         .HasForeignKey("BookingId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Booking");
@@ -598,13 +618,13 @@ namespace Cinema.Persistence.Data.Migrations
                     b.HasOne("Cinema.Core.Models.Hall", "Hall")
                         .WithMany("Showtimes")
                         .HasForeignKey("HallId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Cinema.Core.Models.Movie", "Movie")
                         .WithMany("Showtimes")
                         .HasForeignKey("MovieId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Hall");
@@ -628,7 +648,7 @@ namespace Cinema.Persistence.Data.Migrations
 
                     b.HasOne("Cinema.Core.Models.Showtime", "Showtime")
                         .WithMany("Tickets")
-                        .HasForeignKey("ShowTimeId")
+                        .HasForeignKey("ShowtimeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 

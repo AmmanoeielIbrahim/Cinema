@@ -14,7 +14,7 @@
         public Guid SeatId { get; set; }
         public Seat Seat { get; set; } = default!;
 
-        public Guid ShowTimeId { get; set; }
+        public Guid ShowtimeId { get; set; }
         public Showtime Showtime { get; set; } = default!;
 
         #endregion Relations

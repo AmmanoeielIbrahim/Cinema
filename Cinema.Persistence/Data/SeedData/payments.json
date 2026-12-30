@@ -1,0 +1,35 @@
+[
+  {
+    "id": "80000000-0000-0000-0000-000000000001",
+    "amount": 500.00,
+    "method": "Card",
+    "provider": "Paymob",
+    "status": "Success",
+    "transactionRef": "SEED-TXN-0001",
+    "createdAt": "2026-12-25T10:01:00Z",
+    "paidAt": "2026-12-25T10:02:00Z",
+    "bookingId": "60000000-0000-0000-0000-000000000001"
+  },
+  {
+    "id": "80000000-0000-0000-0000-000000000002",
+    "amount": 240.00,
+    "method": "Wallet",
+    "provider": "Fawry",
+    "status": "Success",
+    "transactionRef": "SEED-TXN-0002",
+    "createdAt": "2026-12-25T11:01:00Z",
+    "paidAt": "2026-12-25T11:03:00Z",
+    "bookingId": "60000000-0000-0000-0000-000000000002"
+  },
+  {
+    "id": "80000000-0000-0000-0000-000000000003",
+    "amount": 350.00,
+    "method": "FawryPay",
+    "provider": "Fawry",
+    "status": "Pending",
+    "transactionRef": "SEED-TXN-0003",
+    "createdAt": "2026-12-25T12:01:00Z",
+    "paidAt": null,
+    "bookingId": "60000000-0000-0000-0000-000000000003"
+  }
+]

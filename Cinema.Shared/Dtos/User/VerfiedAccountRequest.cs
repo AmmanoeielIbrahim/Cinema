@@ -1,4 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.User
 {
-    public record VerfiedAccountRequest(string OTP, string Email);
+    public sealed record VerfiedAccountRequest(string OTP, string Email);
 }

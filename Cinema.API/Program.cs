@@ -1,20 +1,8 @@
-using Cinema.Core.Abstractions;
-using Cinema.Core.Models;
-using Cinema.Core.Repos;
+using Cinema.API.Extensions;
 using Cinema.Persistence.Data;
-using Cinema.Persistence.Implementation;
-using Cinema.Services.Implementation;
-using Cinema.Services.Mappers;
-using Cinema.ServicesAbstraction.Abstractions;
-using Cinema.Shared.Setting;
-using Cinema.Shared.Validators.User;
-using FluentValidation;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
-using System.Text;
+using Serilog;
 
 namespace Cinema.API
 {
@@ -22,96 +10,92 @@ namespace Cinema.API
     {
         public static async Task Main(string[] args)
         {
-            var builder = WebApplication.CreateBuilder(args);
+            Log.Logger = new LoggerConfiguration()
+                .WriteTo.Console()
+                .CreateBootstrapLogger();
 
-            #region Services
+            try
+            {
+                var builder = WebApplication.CreateBuilder(args);
 
-            builder.Services.AddControllers();
-            builder.Services.AddOpenApi();
-            builder.Services.AddDbContext<ApplicationDbContext>(e =>
-            e.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
-            builder.Services.AddIdentity<User, IdentityRole<Guid>>(options =>
-            {
-                options.Password.RequireNonAlphanumeric = true;
-                options.Password.RequireLowercase = true;
-                options.Password.RequireUppercase = true;
-                options.Password.RequireDigit = true;
-                options.User.RequireUniqueEmail = true;
-            }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
-            builder.Services.Configure<JWT>(builder.Configuration.GetSection("JWT"));
-            builder.Services.Configure<Admin>(builder.Configuration.GetSection("Admin"));
-            builder.Services.AddAuthentication(options =>
-            {
-                options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-                options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-            }).AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new()
+                builder.Host.UseSerilog((context, services, configuration) => configuration
+                    .ReadFrom.Configuration(context.Configuration)
+                    .ReadFrom.Services(services)
+                    .Enrich.FromLogContext());
+
+                builder.Services.AddControllers();
+                builder.Services.AddOpenApi(options =>
                 {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
-                    ValidIssuer = builder.Configuration.GetRequiredSection("JWT")["Issuer"],
-                    ValidAudience = builder.Configuration.GetRequiredSection("JWT")["Audience"],
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration.GetRequiredSection("JWT")["SecretKey"]!)),
-                    ClockSkew = TimeSpan.Zero
-                };
-            });
-            builder.Services.AddAuthorization();
-            builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
-            builder.Services.AddScoped<IRefreshTokenRepo, RefreshTokenRepo>();
-            builder.Services.AddScoped<IDashboardRepo, DashboardRepo>();
-            builder.Services.AddScoped<IShowtimeRepo, ShowtimeRepo>();
-            builder.Services.AddScoped<IFileServices, FileServices>();
-            builder.Services.AddScoped<IUserServices, UserServices>();
-            builder.Services.AddScoped<IMovieServices, MovieServices>();
-            builder.Services.AddScoped<IHallServices, HallServices>();
-            builder.Services.AddScoped<ISeatServices, SeatServices>();
-            builder.Services.AddScoped<IShowtimeServices, ShowtimeServices>();
-            builder.Services.AddScoped<IBookingServices, BookingServices>();
-            builder.Services.AddScoped<ITicketServices, TicketServices>();
-            builder.Services.AddScoped<DataSeeding>();
-            builder.Services.AddScoped<UserMappers>();
-            builder.Services.AddScoped<MovieMappers>();
-            builder.Services.AddScoped<HallMappers>();
-            builder.Services.AddScoped<SeatMappers>();
-            builder.Services.AddScoped<ShowtimeMappers>();
-            builder.Services.AddScoped<TicketMappers>();
-            builder.Services.AddValidatorsFromAssemblyContaining<LoginRequestValidator>();
+                    options.AddDocumentTransformer((document, context, cancellationToken) =>
+                    {
+                        document.Components ??= new OpenApiComponents();
+                        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+                        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+                        {
+                            Type = SecuritySchemeType.Http,
+                            Scheme = "bearer",
+                            BearerFormat = "JWT",
+                            Description = "Enter your JWT token"
+                        };
 
-            #endregion Services
+                        document.Security ??= [];
+                        document.Security.Add(new OpenApiSecurityRequirement
+                        {
+                            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                        });
 
-            var app = builder.Build();
+                        return Task.CompletedTask;
+                    });
+                });
+                builder.Services.AddPersistence(builder.Configuration);
+                builder.Services.AddHangfireServices(builder.Configuration);
+                builder.Services.AddIdentityAndAuth(builder.Configuration);
+                builder.Services.AddApplicationServices(builder.Configuration);
 
-            #region Create Scope
+                var app = builder.Build();
 
-            using (var scope = app.Services.CreateScope())
-            {
-                var objectOfDataSeeding = scope.ServiceProvider.GetRequiredService<DataSeeding>();
-                await objectOfDataSeeding.Seeding();
+                using (var scope = app.Services.CreateScope())
+                {
+                    var dataSeeding = scope.ServiceProvider.GetRequiredService<DataSeeding>();
+                    await dataSeeding.Seeding();
+                    // Seed fake data for testing
+                    if (app.Environment.IsDevelopment())
+                    {
+                        //var bogusSeeder = scope.ServiceProvider.GetRequiredService<BogusDataSeeder>();
+                        //await bogusSeeder.SeedAsync();
+                    }
+                }
+
+                if (app.Environment.IsDevelopment())
+                {
+                    app.MapOpenApi();
+                    app.MapScalarApiReference(options =>
+                    {
+                        options.AddPreferredSecuritySchemes("Bearer")
+                               .EnablePersistentAuthentication();
+                    });
+                }
+
+                app.UseHttpsRedirection();
+                app.UseStaticFiles();
+                app.UseMiddleware<GlobalExceptionMiddleware>();
+                app.UseSerilogRequestLogging();
+                app.UseRateLimiter();
+                app.UseAuthentication();
+                app.UseAuthorization();
+                app.UseHangfireJobs();
+                app.MapControllers();
+
+                app.Run();
             }
-
-            #endregion Create Scope
-
-            #region Pipelines
-
-            if (app.Environment.IsDevelopment())
+            catch (Exception ex)
             {
-                app.MapOpenApi();
-                app.MapScalarApiReference();
+                Log.Fatal(ex, "Application terminated unexpectedly");
             }
-
-            app.UseHttpsRedirection();
-            app.UseStaticFiles();
-            app.UseMiddleware<GlobalExceptionMiddleware>();
-            app.UseAuthentication();
-            app.UseAuthorization();
-            app.MapControllers();
-
-            #endregion Pipelines
-
-            app.Run();
+            finally
+            {
+                await Log.CloseAndFlushAsync();
+            }
         }
     }
 }

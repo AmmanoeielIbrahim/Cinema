@@ -1,8 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.Seat
 {
-    public record MapSeatsResponse
-    {
-        public bool IsAvailable { get; init; } = true;
-        public SeatResponse Seat { get; init; } = default!;
-    }
+    public sealed record MapSeatsResponse(bool IsAvailable, SeatResponse Seat);
 }

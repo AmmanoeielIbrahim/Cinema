@@ -1,5 +1,3 @@
-﻿using Cinema.Core.Abstractions.Specifications;
-
 namespace Cinema.Services.Specifications
 {
     internal class TicketWithBookingSpecification : BaseSpecification<Ticket>
@@ -8,6 +6,8 @@ namespace Cinema.Services.Specifications
             : base(t => t.Id == ticketId)
         {
             AddIncluding(t => t.Booking);
+            AddIncluding(t => t.Seat);
+            AddIncluding(t => t.Showtime);
         }
     }
 }

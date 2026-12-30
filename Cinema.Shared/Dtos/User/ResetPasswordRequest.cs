@@ -1,4 +1,4 @@
 ﻿namespace Cinema.Shared.Dtos.User
 {
-    public record ResetPasswordRequest(string OTP, string Email, string NewPassword);
+    public sealed record ResetPasswordRequest(string OTP, string Email, string NewPassword);
 }

@@ -1,4 +1,4 @@
-﻿using Cinema.ServicesAbstraction.Exceptions;
+using Cinema.ServicesAbstraction.Exceptions;
 using Cinema.Shared.Dtos.Result;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -21,6 +21,12 @@ namespace Cinema.API
                 if (status == StatusCodes.Status500InternalServerError)
                     _logger.LogError(ex, "Unhandled exception on {Method} {Path}",
                         context.Request.Method, context.Request.Path);
+                else if (status == StatusCodes.Status409Conflict)
+                    _logger.LogWarning(ex, "Conflict on {Method} {Path}: {Message}",
+                        context.Request.Method, context.Request.Path, message);
+                else if (status == StatusCodes.Status429TooManyRequests)
+                    _logger.LogWarning(ex, "Rate limit exceeded on {Method} {Path}: {Message}",
+                        context.Request.Method, context.Request.Path, message);
 
                 context.Response.StatusCode = status;
                 await context.Response.WriteAsJsonAsync(ApiResponse<object>.Failure(message));
@@ -34,6 +40,7 @@ namespace Cinema.API
             ForbiddenException e => (StatusCodes.Status403Forbidden, e.Message),
             UnauthenticationException e => (StatusCodes.Status401Unauthorized, e.Message),
             BadRequestException e => (StatusCodes.Status400BadRequest, e.Message),
+            RateLimitException e => (StatusCodes.Status429TooManyRequests, e.Message),
             DbUpdateException { InnerException: SqlException { Number: 547 } }
                 => (StatusCodes.Status409Conflict, "The item is linked to other data and cannot be deleted."),
             DbUpdateException { InnerException: SqlException { Number: 2601 or 2627 } }

@@ -2,10 +2,5 @@
 
 namespace Cinema.Shared.Dtos.Seat
 {
-    public record UpdateSeatRequest
-    {
-        public string RowLabel { get; init; } = string.Empty;
-        public int SeatNumber { get; init; }
-        public SeatType Type { get; init; }
-    }
+    public sealed record UpdateSeatRequest(string RowLabel, int SeatNumber, SeatType Type);
 }
