@@ -18,12 +18,15 @@ namespace Cinema.Services.Implementation
         IConfiguration _config,
         IWebHostEnvironment _environment,
         HttpClient _httpClient,
+        IDistributedCache _cache,
         ILogger<PaymentServices> _logger) : IPaymentServices
     {
         private static readonly JsonSerializerOptions WebhookJsonOptions = new()
         {
             PropertyNameCaseInsensitive = true
         };
+
+        private static string GetCheckoutUrlCacheKey(Guid paymentId) => $"payment:checkout:{paymentId}";
 
         private void LogPaymentAction(string action, Payment payment, Guid? actorUserId = null)
         {
@@ -166,7 +169,23 @@ namespace Cinema.Services.Implementation
                 throw new ForbiddenException("You do not have permission to pay for this booking.");
 
             ValidatePayableBooking(booking);
-            CancelPendingPayments(booking);
+
+            var existingPending = booking.Payments
+                .FirstOrDefault(p => p.Status == PaymentStatus.Pending);
+
+            if (existingPending is not null)
+            {
+                if (existingPending.Method != request.Method)
+                    throw new ConflictException("There is already a pending payment for this booking with a different payment method.");
+
+                var cachedUrl = await _cache.GetStringAsync(GetCheckoutUrlCacheKey(existingPending.Id), cancellationToken);
+                if (!string.IsNullOrEmpty(cachedUrl))
+                    return ApiResponse<PaymentResponse>.Success(
+                        MapToResponse(existingPending, cachedUrl),
+                        "A pending payment link already exists for this booking.");
+
+                throw new ConflictException("A pending payment is already in progress for this booking.");
+            }
 
             var user = await _userManager.Users
                 .AsNoTracking()
@@ -190,6 +209,17 @@ namespace Cinema.Services.Implementation
 
             await _unitOfWork.GetGenericRepo<Payment>().AddAsync(payment, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            var remaining = booking.ExpiresAt - DateTime.UtcNow;
+            if (remaining > TimeSpan.Zero)
+            {
+                var ttl = remaining > TimeSpan.FromHours(1) ? TimeSpan.FromHours(1) : remaining;
+                await _cache.SetStringAsync(
+                    GetCheckoutUrlCacheKey(payment.Id),
+                    paymobResult.PaymentUrl,
+                    new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = ttl },
+                    cancellationToken);
+            }
 
             LogPaymentAction("Initiated", payment, userId);
 
@@ -359,10 +389,18 @@ namespace Cinema.Services.Implementation
 
             if (model.Success)
             {
+                if (payment.Booking.Status == BookingStatus.Completed)
+                {
+                    LogPaymentAction("WebhookBookingAlreadyCompleted", payment);
+                    await _cache.RemoveAsync(GetCheckoutUrlCacheKey(payment.Id), cancellationToken);
+                    return ApiResponse<bool>.Success(true, "Booking is already paid and completed.");
+                }
+
                 payment.Status = PaymentStatus.Success;
                 payment.PaidAt = DateTime.UtcNow;
 
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                await _cache.RemoveAsync(GetCheckoutUrlCacheKey(payment.Id), cancellationToken);
                 LogPaymentAction("Confirmed", payment);
                 await _bookingServices.ConfirmBooking(payment.BookingId, cancellationToken);
 
@@ -374,6 +412,7 @@ namespace Cinema.Services.Implementation
             {
                 payment.Status = PaymentStatus.Failed;
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
+                await _cache.RemoveAsync(GetCheckoutUrlCacheKey(payment.Id), cancellationToken);
                 LogPaymentAction("Failed", payment);
             }
 
@@ -482,12 +521,6 @@ namespace Cinema.Services.Implementation
 
             if (booking.Payments.Any(p => p.Status == PaymentStatus.Success))
                 throw new ConflictException("Booking is already paid.");
-        }
-
-        private static void CancelPendingPayments(Booking booking)
-        {
-            foreach (var pendingPayment in booking.Payments.Where(p => p.Status == PaymentStatus.Pending))
-                pendingPayment.Status = PaymentStatus.Cancelled;
         }
 
         private static PaymentResponse MapToResponse(Payment payment, string? checkoutUrl)
